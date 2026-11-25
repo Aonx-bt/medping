@@ -10,7 +10,8 @@ import {
   type AgentMessage,
   type CallOutcome,
 } from '../services/vaidyaAgentService';
-import { AlertIcon, CheckIcon, MicIcon, PhoneIcon, PhoneOffIcon, PillIcon, XIcon } from './Icons';
+import { MicIcon, PhoneIcon, PhoneOffIcon, XIcon } from './Icons';
+import { Button, Callout, Tag, fieldClass, labelClass } from './ui';
 
 interface Props {
   patient: Patient;
@@ -250,73 +251,71 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
     done: 'Call ended',
     error: 'Call failed',
   };
+  const statusColor = phase === 'error' ? 'red' : phase === 'listening' ? 'green' : phase === 'done' ? 'gray' : 'blue';
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-center bg-slate-950/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Vaidya voice agent">
-      <div className="animate-slide-up flex h-full w-full max-w-lg flex-col bg-gradient-to-b from-slate-900 to-slate-950 text-white">
+    <div className="fixed inset-0 z-50 flex justify-center bg-ink/30" role="dialog" aria-modal="true" aria-label="Vaidya voice agent">
+      <div className="animate-slide-up flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex flex-col items-center px-6 pt-10 text-center">
+        <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+          <span className="text-[15px] text-ink-2">MedPing / Vaidya</span>
+          {!inCall && phase !== 'summarizing' && (
+            <button onClick={onClose} aria-label="Close Vaidya" className="rounded-md p-2 text-ink-3 hover:bg-hover">
+              <XIcon size={20} />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-col items-center px-6 pt-8 text-center">
           <div className="relative">
-            {(phase === 'speaking' || phase === 'connecting') && <span className="animate-ring absolute inset-0 rounded-full bg-blue-500" />}
-            <span
-              className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 shadow-xl shadow-blue-600/40 transition-transform duration-75"
-              style={{ transform: phase === 'listening' ? `scale(${1 + level * 0.25})` : undefined }}
-            >
-              <PillIcon size={44} />
-            </span>
+            {(phase === 'speaking' || phase === 'connecting') && <span className="animate-ring absolute inset-0 rounded-full bg-n-pink-bg" />}
+            {phase === 'listening' && (
+              <span className="absolute inset-0 rounded-full bg-n-green-bg transition-transform duration-75" style={{ transform: `scale(${1 + level * 0.45})` }} />
+            )}
+            <span className="relative flex h-24 w-24 items-center justify-center rounded-full border border-line bg-n-pink-bg text-[52px]">👩‍⚕️</span>
           </div>
-          <p className="mt-4 text-2xl font-black">Vaidya</p>
-          <p className="text-sm font-semibold text-slate-400">Multilingual medicine reminder · Sarvam AI</p>
+          <p className="mt-4 text-[26px] font-bold tracking-tight text-ink">Vaidya</p>
+          <p className="text-[16px] text-ink-2">Your medicine nurse · Sarvam AI</p>
           {phase !== 'setup' && (
-            <p className="mt-2 text-base font-bold text-blue-300" aria-live="polite">
-              {status[phase]}
+            <p className="mt-3" aria-live="polite">
+              <Tag color={statusColor}>{status[phase]}</Tag>
             </p>
           )}
         </div>
 
         {/* Setup */}
         {phase === 'setup' && (
-          <div className="mt-8 flex-1 space-y-5 overflow-y-auto px-6">
-            <p className="text-center text-base font-medium text-slate-300">
+          <div className="mt-7 flex-1 space-y-5 overflow-y-auto px-6">
+            <Callout icon="💬">
               Vaidya will talk with you about your medicine, just like a phone call. Answer out loud in English, Hindi or another Indian language –
-              Vaidya replies in the language you speak.
-            </p>
+              she replies in the language you speak.
+            </Callout>
             <div>
-              <label htmlFor="agent-med" className="mb-2 block text-sm font-bold uppercase tracking-wider text-slate-400">
+              <label htmlFor="agent-med" className={labelClass}>
                 Medicine
               </label>
-              <select
-                id="agent-med"
-                value={medId}
-                onChange={(e) => setMedId(e.target.value)}
-                className="w-full rounded-2xl bg-white/10 px-4 py-4 text-lg font-bold text-white outline-none ring-1 ring-white/15 focus:ring-2 focus:ring-blue-400"
-              >
+              <select id="agent-med" value={medId} onChange={(e) => setMedId(e.target.value)} className={fieldClass}>
                 {patient.medicines.map((m) => (
-                  <option key={m.id} value={m.id} className="text-slate-900">
+                  <option key={m.id} value={m.id}>
                     {m.name} {m.dosage} – {formatTime(m.timeSlot)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label htmlFor="agent-lang" className="mb-2 block text-sm font-bold uppercase tracking-wider text-slate-400">
+              <label htmlFor="agent-lang" className={labelClass}>
                 Vaidya starts in
               </label>
-              <select
-                id="agent-lang"
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                className="w-full rounded-2xl bg-white/10 px-4 py-4 text-lg font-bold text-white outline-none ring-1 ring-white/15 focus:ring-2 focus:ring-blue-400"
-              >
+              <select id="agent-lang" value={language} onChange={(e) => setLanguage(e.target.value)} className={fieldClass}>
                 {AGENT_LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code} className="text-slate-900">
+                  <option key={l.code} value={l.code}>
                     {l.label}
                   </option>
                 ))}
               </select>
             </div>
-            <label className="flex items-center gap-3 text-base font-semibold text-slate-300">
-              <input type="checkbox" checked={textMode} onChange={(e) => setTextMode(e.target.checked)} className="h-5 w-5 accent-blue-500" />
+            <label className="flex items-center gap-3 text-[17px] text-ink">
+              <input type="checkbox" checked={textMode} onChange={(e) => setTextMode(e.target.checked)} className="h-5 w-5 accent-accent" />
               I can't use a microphone – let me type
             </label>
           </div>
@@ -324,33 +323,39 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
 
         {/* Transcript */}
         {phase !== 'setup' && phase !== 'done' && (
-          <div className="mt-6 flex-1 space-y-3 overflow-y-auto px-6" aria-live="polite">
+          <div className="mt-6 flex-1 space-y-4 overflow-y-auto px-6" aria-live="polite">
             {lines.map((l, i) =>
               l.who === 'event' ? (
-                <p key={i} className="text-center text-sm font-semibold italic text-slate-500">
+                <p key={i} className="text-center text-[15px] italic text-ink-3">
                   {l.text}
                 </p>
+              ) : l.who === 'agent' ? (
+                <div key={i} className="flex gap-2.5">
+                  <span className="mt-0.5 text-[20px]" aria-hidden="true">
+                    👩‍⚕️
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-medium text-ink-2">
+                      Vaidya{l.lang && l.lang !== 'en-IN' ? ` · ${languageName(l.lang)}` : ''}
+                    </p>
+                    <p className="elderly-text text-ink">{l.text}</p>
+                  </div>
+                </div>
               ) : (
-                <div key={i} className={`flex flex-col ${l.who === 'patient' ? 'items-end' : 'items-start'}`}>
-                  <p
-                    className={`max-w-[85%] rounded-3xl px-4 py-3 text-lg font-semibold leading-snug ${
-                      l.who === 'agent' ? 'rounded-bl-md bg-white/10' : 'rounded-br-md bg-blue-600'
-                    }`}
-                  >
-                    {l.text}
-                  </p>
-                  {l.lang && l.lang !== 'en-IN' && <span className="mt-1 px-2 text-xs font-bold text-slate-500">{languageName(l.lang)}</span>}
+                <div key={i} className="flex flex-col items-end">
+                  <p className="max-w-[85%] rounded-lg bg-wash px-4 py-2.5 elderly-text text-ink">{l.text}</p>
+                  <span className="mt-1 px-1 text-[13px] text-ink-3">You{l.lang && l.lang !== 'en-IN' ? ` · ${languageName(l.lang)}` : ''}</span>
                 </div>
               ),
             )}
             {(phase === 'thinking' || phase === 'connecting' || phase === 'summarizing') && (
-              <div className="flex gap-1.5 px-2 py-3" aria-hidden="true">
+              <div className="flex gap-1.5 px-9 py-2" aria-hidden="true">
                 {[0, 1, 2].map((i) => (
-                  <span key={i} className="h-2.5 w-2.5 animate-bounce rounded-full bg-slate-500" style={{ animationDelay: `${i * 150}ms` }} />
+                  <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-ink-3" style={{ animationDelay: `${i * 150}ms` }} />
                 ))}
               </div>
             )}
-            {note && <p className="text-center text-sm font-semibold text-amber-300">{note}</p>}
+            {note && <Callout icon="ℹ️" color="yellow">{note}</Callout>}
             <div ref={transcriptEnd} />
           </div>
         )}
@@ -359,20 +364,19 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
         {phase === 'done' && outcome && <OutcomeView outcome={outcome} medicine={medicine} />}
 
         {phase === 'error' && (
-          <div className="mx-6 mt-4 rounded-3xl bg-rose-500/15 p-4 text-base font-semibold text-rose-200 ring-1 ring-rose-400/30">
-            <AlertIcon size={20} className="mb-1 inline" /> {error}
+          <div className="px-6 pt-6">
+            <Callout icon="❗" color="red">
+              {error}
+            </Callout>
           </div>
         )}
 
         {/* Controls */}
-        <div className="space-y-3 px-6 pb-8 pt-4" style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
+        <div className="space-y-2.5 border-t border-line px-5 pt-4" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
           {phase === 'listening' && !textMode && (
-            <button
-              onClick={() => recording.current?.finish()}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white/15 py-4 text-lg font-black hover:bg-white/25"
-            >
-              <MicIcon size={22} className={heard ? 'animate-pulse text-emerald-300' : ''} /> I'm done speaking
-            </button>
+            <Button variant="secondary" size="lg" className="w-full" onClick={() => recording.current?.finish()}>
+              <MicIcon size={20} className={heard ? 'animate-pulse text-n-green' : 'text-ink-3'} /> I'm done speaking
+            </Button>
           )}
           {phase === 'listening' && (
             <form
@@ -390,45 +394,34 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
                 placeholder={textMode ? 'Type your answer…' : 'Or type your answer…'}
                 autoFocus={textMode}
                 maxLength={300}
-                className="min-w-0 flex-1 rounded-2xl bg-white/10 px-4 py-3.5 text-base font-semibold text-white outline-none ring-1 ring-white/15 placeholder:text-slate-500 focus:ring-2 focus:ring-blue-400"
+                className={fieldClass}
               />
-              <button type="submit" disabled={!typed.trim()} className="rounded-2xl bg-blue-600 px-5 font-black disabled:opacity-40">
+              <Button type="submit" disabled={!typed.trim()}>
                 Send
-              </button>
+              </Button>
             </form>
           )}
 
           {phase === 'setup' && (
-            <div className="flex gap-3">
-              <button onClick={onClose} className="rounded-2xl bg-white/10 px-5 text-slate-300 hover:bg-white/15" aria-label="Close">
-                <XIcon size={22} />
-              </button>
-              <button
-                onClick={() => void start()}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-4 text-xl font-black shadow-lg shadow-emerald-500/30 hover:bg-emerald-600"
-              >
-                <PhoneIcon size={24} /> Start conversation
-              </button>
-            </div>
+            <Button size="lg" className="w-full" onClick={() => void start()}>
+              <PhoneIcon size={20} /> Start conversation
+            </Button>
           )}
           {inCall && (
-            <button
-              onClick={() => void finish()}
-              className="mx-auto flex items-center justify-center gap-2 rounded-full bg-rose-500 px-8 py-4 text-lg font-black hover:bg-rose-600"
-            >
-              <PhoneOffIcon size={22} /> End call
-            </button>
+            <Button variant="danger" size="lg" className="w-full" onClick={() => void finish()}>
+              <PhoneOffIcon size={20} /> End call
+            </Button>
           )}
           {(phase === 'done' || phase === 'error') && (
-            <div className="flex gap-3">
+            <div className="flex gap-2">
               {phase === 'error' && (
-                <button onClick={() => setPhase('setup')} className="flex-1 rounded-2xl bg-white/10 py-4 text-lg font-black hover:bg-white/15">
+                <Button variant="secondary" size="lg" className="flex-1" onClick={() => setPhase('setup')}>
                   Try again
-                </button>
+                </Button>
               )}
-              <button onClick={onClose} className="flex-1 rounded-2xl bg-white py-4 text-lg font-black text-slate-900 hover:bg-slate-200">
+              <Button size="lg" className="flex-1" onClick={onClose}>
                 Close
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -439,58 +432,35 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
 
 function OutcomeView({ outcome, medicine }: { outcome: CallOutcome; medicine: Medicine }) {
   const taken = outcome.took_medicine === 'yes';
+  const d = outcome.discomfort_score;
   return (
-    <div className="mt-6 flex-1 space-y-4 overflow-y-auto px-6">
-      <div className={`flex items-center gap-3 rounded-3xl p-4 ${taken ? 'bg-emerald-500/15 ring-1 ring-emerald-400/30' : 'bg-amber-500/15 ring-1 ring-amber-400/30'}`}>
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${taken ? 'bg-emerald-500' : 'bg-amber-500'}`}>
-          {taken ? <CheckIcon size={26} /> : <AlertIcon size={24} />}
-        </span>
-        <div>
-          <p className="text-lg font-black">{taken ? `${medicine.name} marked as taken` : `${medicine.name} not confirmed`}</p>
-          {!taken && <p className="text-sm font-semibold text-amber-200">Vaidya will check in again in about 10 minutes.</p>}
-        </div>
-      </div>
+    <div className="mt-6 flex-1 space-y-5 overflow-y-auto px-6">
+      <Callout icon={taken ? '✅' : '⏳'} color={taken ? 'green' : 'orange'}>
+        <p className="font-semibold">{taken ? `${medicine.name} marked as taken` : `${medicine.name} not confirmed yet`}</p>
+        {!taken && <p className="text-ink-2">Vaidya will check in again in about 10 minutes.</p>}
+      </Callout>
 
-      <dl className="grid grid-cols-2 gap-3">
-        <div className="rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
-          <dt className="text-xs font-bold uppercase tracking-wider text-slate-400">Feeling</dt>
-          <dd className="mt-1 text-lg font-black capitalize">{outcome.feeling || '—'}</dd>
-        </div>
-        <div className="rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
-          <dt className="text-xs font-bold uppercase tracking-wider text-slate-400">Discomfort</dt>
-          <dd className="mt-1 text-lg font-black">{outcome.discomfort_score === null ? '—' : `${outcome.discomfort_score} / 10`}</dd>
-          {outcome.discomfort_score !== null && (
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
-              <div
-                className={`h-full rounded-full ${outcome.discomfort_score >= 7 ? 'bg-rose-500' : outcome.discomfort_score >= 4 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                style={{ width: `${outcome.discomfort_score * 10}%` }}
-              />
-            </div>
-          )}
-        </div>
+      <dl className="grid grid-cols-[8.5rem_1fr] items-center gap-x-2 gap-y-3 text-[17px]">
+        <dt className="text-ink-2">Feeling</dt>
+        <dd className="text-ink first-letter:uppercase">{outcome.feeling || '—'}</dd>
+        <dt className="text-ink-2">Side effects</dt>
+        <dd className="flex flex-wrap gap-1.5">
+          {outcome.side_effects.length ? outcome.side_effects.map((s) => <Tag key={s} color="red">{s}</Tag>) : <span className="text-ink">None reported</span>}
+        </dd>
+        <dt className="text-ink-2">Discomfort</dt>
+        <dd>{d === null ? '—' : <Tag color={d >= 7 ? 'red' : d >= 4 ? 'orange' : 'green'}>{d} / 10</Tag>}</dd>
+        {outcome.language && (
+          <>
+            <dt className="text-ink-2">Language</dt>
+            <dd className="text-ink">{outcome.language}</dd>
+          </>
+        )}
       </dl>
 
-      <div className="rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
-        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Side effects</p>
-        {outcome.side_effects.length ? (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {outcome.side_effects.map((s) => (
-              <span key={s} className="rounded-full bg-rose-500/20 px-3 py-1 text-sm font-bold text-rose-200">
-                {s}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-1 text-lg font-black">None reported</p>
-        )}
-      </div>
-
       {outcome.summary && (
-        <div className="rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Summary{outcome.language ? ` · spoke ${outcome.language}` : ''}
-          </p>
-          <p className="mt-1 text-base font-medium text-slate-200">{outcome.summary}</p>
+        <div>
+          <p className="text-[15px] font-medium text-ink-2">Summary</p>
+          <p className="mt-1 elderly-text text-ink">{outcome.summary}</p>
         </div>
       )}
     </div>

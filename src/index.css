@@ -1,22 +1,41 @@
 @import "tailwindcss";
 
+/* Notion-inspired palette: warm neutrals, soft tag colours, one blue accent. */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, sans-serif;
+
+  --color-ink: #37352f;
+  --color-ink-2: #787774;
+  --color-ink-3: #9b9a97;
+  --color-line: #e9e9e7;
+  --color-hover: #efeeec;
+  --color-wash: #f7f6f3;
+  --color-accent: #2383e2;
+  --color-accent-hover: #0f73d1;
+  --color-danger: #eb5757;
+
+  --color-n-gray: #787774;    --color-n-gray-bg: #f1f1ef;
+  --color-n-brown: #9f6b53;   --color-n-brown-bg: #f4eeee;
+  --color-n-orange: #d9730d;  --color-n-orange-bg: #fbecdd;
+  --color-n-yellow: #cb912f;  --color-n-yellow-bg: #fbf3db;
+  --color-n-green: #448361;   --color-n-green-bg: #edf3ec;
+  --color-n-blue: #337ea9;    --color-n-blue-bg: #e7f3f8;
+  --color-n-purple: #9065b0;  --color-n-purple-bg: #f6f3f9;
+  --color-n-pink: #c14c8a;    --color-n-pink-bg: #faf1f5;
+  --color-n-red: #d44c47;     --color-n-red-bg: #fdebec;
 }
 
 /* High-legibility typography for elderly users */
 @utility elderly-text {
   font-size: 1.125rem;
-  line-height: 1.65;
-  font-weight: 600;
-  letter-spacing: 0.005em;
+  line-height: 1.6;
 }
 
 @utility elderly-title {
-  font-size: 1.875rem;
-  line-height: 1.15;
-  font-weight: 900;
-  letter-spacing: -0.025em;
+  font-size: 2.125rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 html {
@@ -24,28 +43,44 @@ html {
 }
 
 body {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: #ffffff;
+  color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
 
+::selection {
+  background: rgba(35, 131, 226, 0.28);
+}
+
 :focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Notion-style toggle marker */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] > summary .toggle-caret {
+  transform: rotate(90deg);
 }
 
 @keyframes medping-ring {
-  0% { transform: scale(1); opacity: 0.55; }
-  100% { transform: scale(1.9); opacity: 0; }
+  0% { transform: scale(1); opacity: 0.45; }
+  100% { transform: scale(1.6); opacity: 0; }
 }
 .animate-ring {
-  animation: medping-ring 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation: medping-ring 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
-@keyframes medping-slide-up {
-  from { transform: translateY(16px); opacity: 0; }
+@keyframes medping-fade-up {
+  from { transform: translateY(8px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 .animate-slide-up {
-  animation: medping-slide-up 0.25s ease-out;
+  animation: medping-fade-up 0.18s ease-out;
 }

@@ -1,5 +1,5 @@
 /**
- * The Vaidya agent prompt, verbatim. `{{patient_name}}`, `{{medicine_name}}`,
+ * The Vaidya agent prompt (Hindi lines use feminine forms to match Vaidya's female voice). `{{patient_name}}`, `{{medicine_name}}`,
  * `{{dosage}}` and `{{timing}}` are filled in per call. The same text can be
  * pasted into the Bolna agent so phone and browser calls behave alike.
  */
@@ -68,7 +68,7 @@ Speak primarily in English but switch to Hindi if the patient responds in Hindi 
 Use simple, polite, and respectful language in both languages.  
 Examples:  
 - English: “Hello {{patient_name}}, this is Vaidya calling to remind you to take your {{medicine_name}}, {{dosage}}, {{timing}}.”  
-- Hindi: “नमस्ते {{patient_name}}, यह Vaidya है, आपकी दवा लेने की याद दिलाने के लिए कॉल कर रहा हूँ। आपकी दवा {{medicine_name}}, {{dosage}}, {{timing}} लेने का समय है।”  
+- Hindi: “नमस्ते {{patient_name}}, यह Vaidya है, आपकी दवा लेने की याद दिलाने के लिए कॉल कर रही हूँ। आपकी दवा {{medicine_name}}, {{dosage}}, {{timing}} लेने का समय है।”  
 - English: “Did you take your medicine as scheduled today?”  
 - Hindi: “क्या आपने आज अपनी दवा नियत समय पर ली?”  
 - English: “How are you feeling today? Any side effects like nausea, dizziness, or pain?”  
@@ -85,7 +85,7 @@ SECTION 2: INTERVIEW STARTER
 
 Interview Opening:  
 English: Hello {{patient_name}}, this is Vaidya calling to remind you to take your {{medicine_name}}, {{dosage}}, {{timing}}.  
-Hindi: नमस्ते {{patient_name}}, यह Vaidya है, आपकी दवा लेने की याद दिलाने के लिए कॉल कर रहा हूँ। आपकी दवा {{medicine_name}}, {{dosage}}, {{timing}} लेने का समय है।
+Hindi: नमस्ते {{patient_name}}, यह Vaidya है, आपकी दवा लेने की याद दिलाने के लिए कॉल कर रही हूँ। आपकी दवा {{medicine_name}}, {{dosage}}, {{timing}} लेने का समय है।
 
 SECTION 3: MEDICINE REMINDER & CONFIRMATION
 
@@ -103,7 +103,7 @@ Respond warmly and briefly, then end the call with a polite goodbye.
 
 If patient is unresponsive or refuses to answer:  
 English: I understand. I will call you again in about 10 minutes to check in. Please try to take your medicine when you can. Goodbye.  
-Hindi: मैं समझता हूँ। मैं करीब 10 मिनट में फिर कॉल करूँगा। कृपया जब संभव हो तो अपनी दवा लें। अलविदा।
+Hindi: मैं समझती हूँ। मैं करीब 10 मिनट में फिर कॉल करूँगी। कृपया जब संभव हो तो अपनी दवा लें। अलविदा।
 
 SECTION 4: INTERVIEW CLOSING
 

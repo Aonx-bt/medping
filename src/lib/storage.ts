@@ -46,7 +46,7 @@ function seedPatients(): Patient[] {
       takenAt: missed ? undefined : new Date(`${date}T21:0${(offset + 7) % 6}:00`).toISOString(),
     };
   });
-  return [{ id: uid('pat'), name: 'John Doe', phone: '', medicines: [med], lastUnverifiedPhone: null, history }];
+  return [{ id: uid('pat'), name: 'Sadhna', phone: '', medicines: [med], lastUnverifiedPhone: null, history }];
 }
 
 function read<T>(key: string): T | null {
@@ -68,7 +68,10 @@ function write(key: string, value: unknown) {
 
 export function loadPatients(): Patient[] {
   const stored = read<Patient[]>(STORAGE_KEYS.patients);
-  const patients = Array.isArray(stored) ? stored : seedPatients();
+  const patients = (Array.isArray(stored) ? stored : seedPatients()).map((p) =>
+    // The sample patient used to be "John Doe".
+    p.name === 'John Doe' ? { ...p, name: 'Sadhna' } : p,
+  );
   const today = dateKey();
   return patients.map((p) => rolloverPatient(p, today));
 }

@@ -11,8 +11,7 @@ MedPing isn't just a reminder app – it's an autonomous agent. When a dose is d
 | | |
 |---|---|
 | **Live demo** | _add your Vercel URL here_ |
-| **No phone needed** | Open **John Doe → Talk to Vaidya** and have a real spoken conversation with the reminder agent in your browser – in English, Hindi or any of 11 Indian languages. Tell Vaidya you took your medicine and how you feel, and watch the dose flip to **Taken** with your wellbeing report logged. |
-| **Real phone call** | Enter your number and press **Get call**. The voice agent runs on a Bolna trial account, which can only call whitelisted numbers – unverified numbers get a clear message and the browser option instead. |
+| **No phone needed** | Open **Sadhna → Talk to Vaidya** and have a real spoken conversation with the reminder agent in your browser – in English, Hindi or any of 11 Indian languages. Tell Vaidya you took your medicine and how you feel, and watch the dose flip to **Taken** with your wellbeing report logged. |
 
 All data lives in your own browser (`localStorage`), so every visitor gets their own sandbox with a sample patient.
 
@@ -22,7 +21,7 @@ All data lives in your own browser (`localStorage`), so every visitor gets their
 - **Dashboard** – today's doses with Taken / Remaining counts and a live *Calling…* indicator.
 - **AI Prescription Scanner** – Sarvam Vision (Doc AI extract) turns a prescription photo into structured medicines using a JSON schema. A dose taken at several times of day (e.g. `1-0-1`) becomes one entry per time, and one tap adds each to the schedule.
 - **Photo Enhancer** – sharpens, brightens or boosts contrast on a blurry or dim prescription photo on the device, with no upload, before scanning it again.
-- **Voice Hub** – trigger a real Bolna reminder call, watch the outcome arrive, and browse the call log.
+- **Call history** – every reminder call with its outcome, and for Vaidya calls the patient's feeling, side effects and discomfort score.
 - **Vaidya, the multilingual voice agent** – a full spoken conversation in the browser on Sarvam AI's stack (details below). It confirms the dose, asks about side effects and a 1–10 discomfort score, and logs a structured report for the caregiver.
 - **Compliance stats** – 7-day adherence chart (Recharts) and a dose history log.
 - **Elderly-friendly UI** – large type (`elderly-text`, `elderly-title`), big tap targets, high contrast, mobile-first.
@@ -38,7 +37,7 @@ mic ──▶ voice-activity detection ──▶ Sarvam STT (saaras:v4, language
                         Sarvam chat (sarvam-105b-conversations) with the Vaidya prompt
                                         │ reply (in the patient's language)
                                         ▼
-speaker ◀── Sarvam TTS (bulbul:v3, language picked from the reply's script)
+speaker ◀── Sarvam TTS (bulbul:v4-flash, calm female ‘medical’ voice, language picked from the reply's script)
 ```
 
 - **Multilingual:** Vaidya opens in the language you pick and then answers in whatever language the patient speaks: English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi or Odia.
@@ -73,7 +72,7 @@ src/                         React 19 + TypeScript + Tailwind v4 (Vite)
   App.tsx                    state, persistence, Compliance Engine + Outcome Poller
   types.ts                   Patient, Medicine, CallLogEntry, …
   components/                ProfilePicker, Dashboard, Scheduler, PrescriptionEditor,
-                             ComplianceView, VoiceHub, VoiceAgent (Vaidya)
+                             ComplianceView, CallHistory, VoiceAgent (Vaidya), ui.tsx (Notion-style building blocks)
   services/                  voiceAgentService.ts, vaidyaAgentService.ts, prescriptionService.ts (browser clients)
 api/                         Vercel serverless functions – the only place API keys are used
   bolna/call.ts              POST  → api.bolna.ai/call
@@ -100,7 +99,7 @@ npm run dev              # http://localhost:5173 – serves the /api routes too
 | `BOLNA_API_KEY` | Placing reminder calls ([Bolna dashboard](https://platform.bolna.ai)) |
 | `BOLNA_AGENT_ID` | The Bolna agent that conducts the reminder call |
 | `SARVAM_API_KEY` | The Vaidya voice agent and prescription scanning ([Sarvam dashboard](https://dashboard.sarvam.ai)) |
-| `SARVAM_TTS_SPEAKER` | *Optional.* Bulbul v3 voice for Vaidya (default `shubh`) |
+| `SARVAM_TTS_SPEAKER` | *Optional.* Override Vaidya's voice (default: Bulbul v4 `ritu_en_medical` for English, `ritu_hi_medical` otherwise) |
 
 `.env` is git-ignored – never commit real keys.
 

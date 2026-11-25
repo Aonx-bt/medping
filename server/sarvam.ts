@@ -4,7 +4,14 @@ import { fillPrompt, type CallContext } from './vaidyaPrompt.js';
 const BASE = 'https://api.sarvam.ai';
 const CHAT_MODEL = 'sarvam-105b-conversations'; // Sarvam's variant for real-time voice agents (no reasoning output)
 const STT_MODEL = 'saaras:v4';
-const TTS_MODEL = 'bulbul:v3';
+const TTS_MODEL = 'bulbul:v4-flash';
+const FALLBACK_TTS_MODEL = 'bulbul:v3';
+
+/** Vaidya's voice: a calm, medical-style persona (one voice across languages). */
+function speakerFor(language: string): string {
+  if (process.env.SARVAM_TTS_SPEAKER) return process.env.SARVAM_TTS_SPEAKER;
+  return language === 'en-IN' ? 'ritu_en_medical' : 'ritu_hi_medical';
+}
 export const END_TOKEN = '[END_CALL]';
 
 /** Languages Bulbul can speak. Speech-to-text understands more; replies are kept to these. */
@@ -70,6 +77,7 @@ function systemPrompt(ctx: CallContext, startLanguage: string, turns: number): s
 SECTION 6: VOICE APP RULES (follow these in addition to everything above)
 - This is a live voice conversation. Your words are spoken aloud by a text-to-speech voice, so write plain spoken sentences only: no markdown, lists, emojis, or stage directions.
 - Say at most two or three short sentences per turn, and ask one question at a time.
+- You are a woman: a gentle, caring nurse. When you refer to yourself in Hindi, Marathi or any language with gendered verbs, use feminine forms (for example "कर रही हूँ", "समझती हूँ", "करूँगी").
 - Multilingual: open the call in ${VOICE_LANGUAGES[startLanguage] ?? 'English'}. After that, always reply in the language the patient used in their most recent message, whichever of these it is: ${languages}. Write Indian languages in their native script. If the patient uses a language not in that list, reply in Hindi or English.
 - Messages in parentheses describe what happened on the call, not words the patient said. If the patient does not respond twice in a row, use the unresponsive closing and end the call.
 - When you say your final goodbye, put ${END_TOKEN} at the very end of that message. Never use ${END_TOKEN} otherwise.${
@@ -143,19 +151,28 @@ export function speechLanguageFor(text: string, hint: string | null): string {
 }
 
 export async function synthesize(text: string, language: string): Promise<string> {
-  const res = await fetch(`${BASE}/text-to-speech`, {
-    method: 'POST',
-    headers: { ...headers(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      text: text.slice(0, 2400),
-      language_code: VOICE_LANGUAGES[language] ? language : 'en-IN',
-      model: TTS_MODEL,
-      speaker: process.env.SARVAM_TTS_SPEAKER || 'shubh',
-      pace: 0.9, // a little slower for elderly listeners
-      output_audio_codec: 'mp3',
-      enable_preprocessing: true,
-    }),
-  });
+  const lang = VOICE_LANGUAGES[language] ? language : 'en-IN';
+  const request = (model: string, speaker: string) =>
+    fetch(`${BASE}/text-to-speech`, {
+      method: 'POST',
+      headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: text.slice(0, 2400),
+        language_code: lang,
+        model,
+        speaker,
+        pace: 0.85, // unhurried, for elderly listeners
+        temperature: 0.4, // steady, soothing delivery
+        output_audio_codec: 'mp3',
+        enable_preprocessing: true,
+      }),
+    });
+
+  let res = await request(TTS_MODEL, speakerFor(lang));
+  if (res.status === 400 && !process.env.SARVAM_TTS_SPEAKER) {
+    // A persona may not cover every language; fall back to the same voice on Bulbul v3.
+    res = await request(FALLBACK_TTS_MODEL, 'ritu');
+  }
   if (!res.ok) throw await sarvamError(res, 'text-to-speech');
   const body = (await res.json()) as { audios?: string[] };
   const audio = body.audios?.[0];

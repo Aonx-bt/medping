@@ -7,10 +7,10 @@ import { ApiError } from './services/http';
 import ProfilePicker from './components/ProfilePicker';
 import Dashboard from './components/Dashboard';
 import Scheduler, { type MedicineDraft } from './components/Scheduler';
-import VoiceHub from './components/VoiceHub';
+import CallHistory from './components/CallHistory';
 import VoiceAgent from './components/VoiceAgent';
 import type { CallOutcome } from './services/vaidyaAgentService';
-import { ChartIcon, HomeIcon, PillIcon, PlusIcon } from './components/Icons';
+import { ChartIcon, HomeIcon, PlusIcon, UsersIcon } from './components/Icons';
 
 // Recharts is large; load the Stats view only when it's opened.
 const ComplianceView = lazy(() => import('./components/ComplianceView'));
@@ -299,31 +299,47 @@ export default function App() {
 
   /* ------------------------------- render ------------------------------- */
 
+  const callCount = activePatient ? callHistory.filter((c) => c.patientId === activePatient.id).length : 0;
+  const crumb: Partial<Record<ActiveView, string>> = { SCHEDULER: editingMed ? 'Edit medicine' : 'Add medicine', COMPLIANCE: 'Stats', VOICE_HUB: 'Call history' };
+
   return (
-    <div className="min-h-screen bg-slate-100">
-      <div className="relative mx-auto flex min-h-screen max-w-lg flex-col border-x border-slate-200 bg-slate-50 shadow-xl">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/70 bg-white/85 px-5 py-3.5 backdrop-blur-md">
-          <button onClick={() => go(activePatient ? 'DASHBOARD' : 'PROFILES')} className="flex items-center gap-2.5" aria-label="MedPing home">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-600/30">
-              <PillIcon size={22} />
-            </span>
-            <span className="text-2xl font-black tracking-tight text-slate-900">
-              Med<span className="text-blue-600">Ping</span>
-            </span>
-          </button>
-          <button
-            onClick={() => go('PROFILES')}
-            className="flex items-center gap-2 rounded-2xl bg-slate-100 py-1.5 pl-1.5 pr-3 text-sm font-bold text-slate-700 transition hover:bg-slate-200"
-            aria-label="Switch patient profile"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-black text-white">
-              {activePatient ? activePatient.name.charAt(0).toUpperCase() : '+'}
-            </span>
-            <span className="max-w-[7rem] truncate">{activePatient ? activePatient.name.split(' ')[0] : 'Profiles'}</span>
-          </button>
+    <div className="min-h-screen bg-white">
+      <div className="relative mx-auto flex min-h-screen max-w-lg flex-col">
+        {/* Notion-style breadcrumb bar */}
+        <header className="sticky top-0 z-30 flex h-12 items-center justify-between gap-2 border-b border-line bg-white/90 px-3 backdrop-blur">
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center text-[15px] text-ink">
+            <button onClick={() => go(activePatient ? 'DASHBOARD' : 'PROFILES')} className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 hover:bg-hover">
+              <span aria-hidden="true">💊</span>
+              <span className={`font-semibold ${crumb[view] ? 'sr-only' : ''}`}>MedPing</span>
+            </button>
+            {activePatient && view !== 'PROFILES' && (
+              <>
+                <span className="text-ink-3">/</span>
+                <button onClick={() => go('DASHBOARD')} className="min-w-0 truncate rounded-md px-2 py-1 hover:bg-hover">
+                  {activePatient.name}
+                </button>
+              </>
+            )}
+            {activePatient && crumb[view] && (
+              <>
+                <span className="text-ink-3">/</span>
+                <span className="truncate px-2 py-1 text-ink-2">{crumb[view]}</span>
+              </>
+            )}
+          </nav>
+          {view !== 'PROFILES' && (
+            <button
+              onClick={() => go('PROFILES')}
+              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[15px] text-ink-2 hover:bg-hover hover:text-ink"
+              aria-label="Switch patient"
+            >
+              <UsersIcon size={18} />
+              <span className={crumb[view] ? 'sr-only' : ''}>Switch</span>
+            </button>
+          )}
         </header>
 
-        <main className={`flex-1 px-5 pt-6 ${activePatient ? 'pb-36' : 'pb-10'}`}>
+        <main className={`flex-1 px-6 pt-10 ${activePatient ? 'pb-36' : 'pb-12'}`}>
           {view === 'PROFILES' || !activePatient ? (
             <ProfilePicker
               patients={patients}
@@ -338,13 +354,13 @@ export default function App() {
           ) : view === 'DASHBOARD' ? (
             <Dashboard
               patient={activePatient}
-              onSwitch={() => go('PROFILES')}
+              callCount={callCount}
               onEdit={(id) => {
                 setEditingMedId(id);
                 setView('SCHEDULER');
               }}
               onAddMed={() => go('SCHEDULER')}
-              onOpenVoiceHub={() => go('VOICE_HUB')}
+              onOpenHistory={() => go('VOICE_HUB')}
               onOpenAgent={() => setAgentOpen(true)}
               onDismissWarning={() => updatePatient(activePatient.id, { lastUnverifiedPhone: null })}
             />
@@ -358,15 +374,19 @@ export default function App() {
               onDone={() => go('DASHBOARD')}
             />
           ) : view === 'COMPLIANCE' ? (
-            <Suspense fallback={<div className="flex justify-center py-20"><span className="h-10 w-10 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" /></div>}>
+            <Suspense
+              fallback={
+                <div className="flex justify-center py-20">
+                  <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-line border-t-accent" />
+                </div>
+              }
+            >
               <ComplianceView patient={activePatient} />
             </Suspense>
           ) : (
-            <VoiceHub
-              key={activePatient.id}
+            <CallHistory
               patient={activePatient}
               callHistory={callHistory}
-              onGetCall={(phone, med) => placeCall(activePatient, med, phone, 'manual')}
               onRefreshCall={refreshCall}
               onOpenAgent={() => setAgentOpen(true)}
             />
@@ -377,13 +397,13 @@ export default function App() {
           <VoiceAgent patient={activePatient} initialMedicine={agentMedicine} onClose={() => setAgentOpen(false)} onResult={agentResult} />
         )}
 
-        {activePatient && (
+        {activePatient && view !== 'PROFILES' && (
           <nav
             aria-label="Main"
-            className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-lg border-x border-t border-slate-200 bg-white/95 px-4 pt-2 backdrop-blur-md"
-            style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+            className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-lg border-t border-line bg-white/95 px-3 pt-1.5 backdrop-blur"
+            style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
           >
-            <ul className="grid grid-cols-3 gap-2">
+            <ul className="grid grid-cols-3 gap-1">
               {(
                 [
                   { v: 'DASHBOARD', label: 'Home', Icon: HomeIcon },
@@ -397,11 +417,11 @@ export default function App() {
                     <button
                       onClick={() => go(v)}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex w-full flex-col items-center gap-1 rounded-2xl py-2.5 text-sm font-black transition ${
-                        active ? 'bg-blue-50 text-blue-600' : 'text-slate-400 hover:text-slate-600'
+                      className={`flex w-full flex-col items-center gap-0.5 rounded-md py-2 text-[14px] transition-colors hover:bg-hover ${
+                        active ? 'font-semibold text-ink' : 'text-ink-3'
                       }`}
                     >
-                      <Icon size={26} strokeWidth={active ? 2.6 : 2} />
+                      <Icon size={24} strokeWidth={active ? 2.3 : 1.8} />
                       {label}
                     </button>
                   </li>

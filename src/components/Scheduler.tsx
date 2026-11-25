@@ -2,9 +2,11 @@ import { useRef, useState } from 'react';
 import type { Medicine, ParsedMedicine, Timing } from '../types';
 import { scanPrescription } from '../services/prescriptionService';
 import { fileToInlineImage, toDataUrl, type InlineImage } from '../lib/image';
-import { DEFAULT_TIMES, TIMING_EMOJI, timingFromTime } from '../lib/time';
+import { DEFAULT_TIMES, formatTime, TIMING_EMOJI, timingFromTime } from '../lib/time';
 import PrescriptionEditor from './PrescriptionEditor';
-import { CameraIcon, CheckIcon, ChevronLeftIcon, EditIcon, PlusIcon, SparklesIcon, TrashIcon } from './Icons';
+import { TIMING_COLOR } from './Dashboard';
+import { CameraIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, SparklesIcon, TrashIcon } from './Icons';
+import { Button, Callout, PageHeader, SectionTitle, Tag, fieldClass, labelClass, tagBg, tagText } from './ui';
 
 export type MedicineDraft = Pick<Medicine, 'name' | 'dosage' | 'timing' | 'timeSlot' | 'frequency' | 'duration'>;
 
@@ -22,48 +24,42 @@ const TIMINGS: Timing[] = ['Morning', 'Afternoon', 'Night'];
 export default function Scheduler({ editing, onSave, onQuickAdd, onDelete, onDone }: Props) {
   const [mode, setMode] = useState<Mode>(editing ? 'manual' : 'menu');
 
+  const header =
+    mode === 'menu' ? (
+      <PageHeader icon="➕" title="Add medicine" subtitle="How would you like to add it?" />
+    ) : mode === 'scan' ? (
+      <PageHeader icon="📷" title="Scan prescription" subtitle="Sarvam Vision reads each medicine, dose and timing." />
+    ) : (
+      <PageHeader icon={editing ? TIMING_EMOJI[editing.timing] : '✏️'} title={editing ? editing.name : 'Enter manually'} subtitle={editing ? 'Edit medicine' : undefined} />
+    );
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        {mode !== 'menu' && !editing && (
-          <button onClick={() => setMode('menu')} aria-label="Back" className="rounded-2xl bg-white p-3 text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100">
-            <ChevronLeftIcon size={22} />
-          </button>
-        )}
-        <div>
-          <p className="text-sm font-bold uppercase tracking-widest text-blue-600">{editing ? 'Edit medicine' : 'Add medicine'}</p>
-          <h1 className="elderly-title text-slate-900">
-            {mode === 'menu' ? 'How would you like to add it?' : mode === 'scan' ? 'Scan Prescription' : editing ? editing.name : 'Manual Entry'}
-          </h1>
-        </div>
-      </div>
+    <div>
+      {mode !== 'menu' && !editing && (
+        <Button variant="ghost" size="sm" className="-ml-2 mb-4" onClick={() => setMode('menu')}>
+          <ChevronLeftIcon size={18} /> Back
+        </Button>
+      )}
+      {header}
 
       {mode === 'menu' && (
-        <div className="grid gap-4">
-          <button
-            onClick={() => setMode('scan')}
-            className="group relative overflow-hidden rounded-[32px] bg-gradient-to-br from-blue-600 to-indigo-700 p-6 text-left text-white shadow-xl shadow-blue-600/20 transition active:scale-[0.99]"
-          >
-            <SparklesIcon size={120} className="pointer-events-none absolute -right-6 -top-6 text-white/10" />
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20">
-              <CameraIcon size={28} />
-            </span>
-            <span className="mt-4 block text-2xl font-black">Scan Prescription Full</span>
-            <span className="mt-1 block text-base font-medium text-blue-100">
-              Take a photo – Sarvam Vision reads every medicine, dose and timing for you.
-            </span>
-          </button>
-          <button
-            onClick={() => setMode('manual')}
-            className="rounded-[32px] bg-white p-6 text-left shadow-sm ring-1 ring-slate-200 transition hover:shadow-md active:scale-[0.99]"
-          >
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
-              <EditIcon size={26} />
-            </span>
-            <span className="mt-4 block text-2xl font-black text-slate-900">Manual Entry</span>
-            <span className="mt-1 block text-base font-medium text-slate-500">Type in a medicine name, dose and time.</span>
-          </button>
-        </div>
+        <ul className="mt-7 border-t border-line">
+          {[
+            { m: 'scan' as const, icon: '📷', title: 'Scan prescription', text: 'Take a photo – Sarvam Vision fills everything in for you.' },
+            { m: 'manual' as const, icon: '✏️', title: 'Enter manually', text: 'Type the medicine name, dose and time.' },
+          ].map((o) => (
+            <li key={o.m} className="border-b border-line">
+              <button onClick={() => setMode(o.m)} className="flex w-full items-center gap-3.5 rounded-md px-2 py-4 text-left transition-colors hover:bg-hover">
+                <span className="w-10 shrink-0 text-center text-[30px]">{o.icon}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[19px] font-semibold text-ink">{o.title}</span>
+                  <span className="block text-[16px] text-ink-2">{o.text}</span>
+                </span>
+                <ChevronRightIcon size={20} className="shrink-0 text-ink-3" />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
       {mode === 'scan' && <ScanPanel onQuickAdd={onQuickAdd} onDone={onDone} />}
@@ -89,8 +85,7 @@ function ScanPanel({ onQuickAdd, onDone }: { onQuickAdd: (d: MedicineDraft) => v
     setResults(null);
     setAdded(new Set());
     try {
-      const meds = await scanPrescription(img);
-      setResults(meds);
+      setResults(await scanPrescription(img));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not read the prescription.');
     } finally {
@@ -124,7 +119,7 @@ function ScanPanel({ onQuickAdd, onDone }: { onQuickAdd: (d: MedicineDraft) => v
   };
 
   return (
-    <div className="space-y-5">
+    <div className="mt-7 space-y-5">
       <input
         ref={fileRef}
         type="file"
@@ -140,91 +135,81 @@ function ScanPanel({ onQuickAdd, onDone }: { onQuickAdd: (d: MedicineDraft) => v
       {!image ? (
         <button
           onClick={() => fileRef.current?.click()}
-          className="flex w-full flex-col items-center gap-3 rounded-[32px] border-2 border-dashed border-blue-300 bg-blue-50/60 px-6 py-12 text-blue-700 transition hover:bg-blue-50"
+          className="flex w-full flex-col items-center gap-2 rounded-md border border-dashed border-ink-3/50 px-6 py-12 text-ink-2 transition-colors hover:bg-hover"
         >
-          <CameraIcon size={44} />
-          <span className="text-xl font-black">Upload or take a photo</span>
-          <span className="text-base font-medium text-blue-600/80">Make sure the whole prescription is visible</span>
+          <CameraIcon size={36} className="text-ink-3" />
+          <span className="text-[19px] font-semibold text-ink">Upload or take a photo</span>
+          <span className="text-[16px]">Make sure the whole prescription is visible</span>
         </button>
       ) : (
-        <div className="overflow-hidden rounded-[32px] bg-white shadow-sm ring-1 ring-slate-200">
-          <div className="relative bg-slate-100">
+        <div className="overflow-hidden rounded-md border border-line">
+          <div className="relative bg-wash">
             <img src={toDataUrl(image)} alt="Uploaded prescription" className="max-h-80 w-full object-contain" />
             {busy && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/75 backdrop-blur-sm">
-                <span className="h-10 w-10 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
-                <span className="text-base font-bold text-blue-700">Reading prescription…</span>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/80">
+                <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-line border-t-accent" />
+                <span className="text-[16px] font-medium text-ink-2">Reading prescription…</span>
               </div>
             )}
           </div>
-          <div className="flex flex-wrap gap-2 p-4">
-            <button
-              onClick={() => setEditorOpen(true)}
-              disabled={busy}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-indigo-50 px-4 py-3 text-base font-black text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
-            >
-              <SparklesIcon size={18} /> Enhance photo
-            </button>
-            <button
-              onClick={() => fileRef.current?.click()}
-              disabled={busy}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-100 px-4 py-3 text-base font-black text-slate-700 hover:bg-slate-200 disabled:opacity-50"
-            >
-              <CameraIcon size={18} /> New photo
-            </button>
+          <div className="flex gap-2 border-t border-line p-2">
+            <Button variant="ghost" size="sm" className="flex-1" onClick={() => setEditorOpen(true)} disabled={busy}>
+              <SparklesIcon size={16} /> Enhance photo
+            </Button>
+            <Button variant="ghost" size="sm" className="flex-1" onClick={() => fileRef.current?.click()} disabled={busy}>
+              <CameraIcon size={16} /> New photo
+            </Button>
           </div>
         </div>
       )}
 
       {error && (
-        <div className="rounded-3xl bg-rose-50 p-4 text-base font-semibold text-rose-700 ring-1 ring-rose-200">
+        <Callout icon="❗" color="red">
           {error}
           {image && (
-            <button onClick={() => void scan(image)} className="ml-2 underline">
+            <button onClick={() => void scan(image)} className="ml-2 font-medium underline underline-offset-2">
               Try again
             </button>
           )}
-        </div>
+        </Callout>
       )}
 
       {results && (
-        <section className="space-y-3">
-          <h2 className="px-1 text-xl font-black text-slate-900">
-            {results.length ? `Found ${results.length} ${results.length === 1 ? 'medicine' : 'medicines'}` : 'No medicines found'}
-          </h2>
-          {results.length === 0 && (
-            <p className="px-1 text-base font-medium text-slate-500">
-              Try a clearer photo, use “Enhance photo”, or add the medicine manually.
-            </p>
+        <section>
+          <SectionTitle>{results.length ? `Found ${results.length} ${results.length === 1 ? 'medicine' : 'medicines'}` : 'No medicines found'}</SectionTitle>
+          {results.length === 0 ? (
+            <p className="elderly-text text-ink-2">Try a clearer photo, use “Enhance photo”, or add the medicine manually.</p>
+          ) : (
+            <ul className="border-t border-line">
+              {results.map((m, i) => {
+                const done = added.has(i);
+                return (
+                  <li key={i} className="flex items-center gap-3 border-b border-line px-2 py-3">
+                    <span className="w-8 shrink-0 text-center text-[24px]">{TIMING_EMOJI[m.timing] ?? '💊'}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[18px] font-semibold text-ink">{m.name}</p>
+                      <p className="text-[15px] text-ink-2">
+                        {m.dosage} · {formatTime(DEFAULT_TIMES[m.timing] ?? '08:00')} · {m.duration}
+                      </p>
+                    </div>
+                    {done ? (
+                      <Tag color="green">
+                        <CheckIcon size={14} /> Added
+                      </Tag>
+                    ) : (
+                      <Button variant="secondary" size="sm" onClick={() => add(m, i)}>
+                        <PlusIcon size={15} /> Add
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-          {results.map((m, i) => {
-            const done = added.has(i);
-            return (
-              <div key={i} className="flex items-center gap-3 rounded-[28px] bg-white p-4 shadow-sm ring-1 ring-slate-200">
-                <span className="text-3xl">{TIMING_EMOJI[m.timing] ?? '💊'}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-lg font-black text-slate-900">{m.name}</p>
-                  <p className="text-sm font-semibold text-slate-500">
-                    {m.dosage} · {m.timing} ({DEFAULT_TIMES[m.timing] ?? '08:00'}) · {m.frequency} · {m.duration}
-                  </p>
-                </div>
-                <button
-                  onClick={() => add(m, i)}
-                  disabled={done}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-3 text-base font-black transition ${
-                    done ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-600 text-white hover:bg-blue-700'
-                  }`}
-                >
-                  {done ? <CheckIcon size={18} /> : <PlusIcon size={18} />}
-                  {done ? 'Added' : 'Add'}
-                </button>
-              </div>
-            );
-          })}
           {added.size > 0 && (
-            <button onClick={onDone} className="w-full rounded-2xl bg-slate-900 py-4 text-lg font-black text-white hover:bg-slate-800">
+            <Button className="mt-5 w-full" onClick={onDone}>
               Done – view schedule
-            </button>
+            </Button>
           )}
         </section>
       )}
@@ -283,22 +268,28 @@ function ManualForm({
     );
   };
 
-  const field = 'w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-lg font-semibold outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
-  const label = 'mb-2 block text-base font-bold text-slate-700';
+  const option = (selected: boolean, color: Parameters<typeof tagBg>[0] = 'blue') =>
+    `flex h-12 items-center justify-center gap-1.5 rounded-md border text-[17px] font-medium transition-colors ${
+      selected ? `border-transparent ${tagBg(color)} ${tagText(color)}` : 'border-line bg-white text-ink-2 hover:bg-hover'
+    }`;
 
   return (
-    <form onSubmit={submit} className="space-y-5 rounded-[32px] bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <form onSubmit={submit} className="mt-7 space-y-6">
       <div>
-        <label htmlFor="med-name" className={label}>Medicine Name</label>
-        <input id="med-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Metformin" maxLength={80} className={field} />
+        <label htmlFor="med-name" className={labelClass}>
+          Medicine name
+        </label>
+        <input id="med-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Metformin" maxLength={80} className={fieldClass} />
       </div>
       <div>
-        <label htmlFor="med-dose" className={label}>Dosage</label>
-        <input id="med-dose" value={dosage} onChange={(e) => setDosage(e.target.value)} placeholder="e.g. 500mg or 1 tablet" maxLength={40} className={field} />
+        <label htmlFor="med-dose" className={labelClass}>
+          Dosage
+        </label>
+        <input id="med-dose" value={dosage} onChange={(e) => setDosage(e.target.value)} placeholder="e.g. 500mg or 1 tablet" maxLength={40} className={fieldClass} />
       </div>
 
       <div>
-        <span className={label}>When</span>
+        <span className={labelClass}>When</span>
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Time of day">
           {TIMINGS.map((t) => (
             <button
@@ -310,11 +301,9 @@ function ManualForm({
                 setTiming(t);
                 setTimeSlot(DEFAULT_TIMES[t]);
               }}
-              className={`flex flex-col items-center rounded-2xl py-3 text-sm font-black transition ${
-                timing === t ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+              className={option(timing === t, TIMING_COLOR[t])}
             >
-              <span className="text-2xl">{TIMING_EMOJI[t]}</span>
+              <span>{TIMING_EMOJI[t]}</span>
               {t}
             </button>
           ))}
@@ -322,7 +311,9 @@ function ManualForm({
       </div>
 
       <div>
-        <label htmlFor="med-time" className={label}>Exact Time</label>
+        <label htmlFor="med-time" className={labelClass}>
+          Exact time
+        </label>
         <input
           id="med-time"
           type="time"
@@ -331,26 +322,19 @@ function ManualForm({
             setTimeSlot(e.target.value);
             if (e.target.value) setTiming(timingFromTime(e.target.value));
           }}
-          className={field}
+          className={fieldClass}
         />
       </div>
 
       <div>
-        <span className={label}>Consumption Period</span>
-        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
-          {[
-            { v: false, l: 'Ongoing' },
-            { v: true, l: 'Limited Days' },
-          ].map((o) => (
-            <button
-              key={o.l}
-              type="button"
-              onClick={() => setLimited(o.v)}
-              className={`rounded-xl py-3 text-base font-black transition ${limited === o.v ? 'bg-white text-blue-700 shadow' : 'text-slate-500'}`}
-            >
-              {o.l}
-            </button>
-          ))}
+        <span className={labelClass}>Consumption period</span>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setLimited(false)} className={option(!limited)}>
+            Ongoing
+          </button>
+          <button type="button" onClick={() => setLimited(true)} className={option(limited)}>
+            Limited days
+          </button>
         </div>
         {limited && (
           <div className="mt-3 flex items-center gap-3">
@@ -362,36 +346,35 @@ function ManualForm({
               value={days}
               onChange={(e) => setDays(e.target.value)}
               aria-label="Number of days"
-              className={`${field} w-28 text-center`}
+              className={`${fieldClass} !w-28 text-center`}
             />
-            <span className="text-lg font-bold text-slate-600">days</span>
+            <span className="text-[17px] text-ink-2">days</span>
           </div>
         )}
       </div>
 
-      <button
-        type="submit"
-        disabled={!valid}
-        className="w-full rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 py-4 text-xl font-black text-white shadow-lg shadow-blue-600/20 transition disabled:opacity-40"
-      >
-        {editing ? 'Save Changes' : 'Add to Schedule'}
-      </button>
-      {editing && (
-        <div className="flex gap-3">
-          <button type="button" onClick={onDone} className="flex-1 rounded-2xl bg-slate-100 py-3 text-base font-black text-slate-600 hover:bg-slate-200">
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm(`Remove ${editing.name} from the schedule?`)) onDelete(editing.id);
-            }}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-rose-50 py-3 text-base font-black text-rose-600 hover:bg-rose-100"
-          >
-            <TrashIcon size={18} /> Delete
-          </button>
-        </div>
-      )}
+      <div className="space-y-2 pt-2">
+        <Button type="submit" size="lg" disabled={!valid} className="w-full">
+          {editing ? 'Save changes' : 'Add to schedule'}
+        </Button>
+        {editing && (
+          <div className="flex gap-2">
+            <Button type="button" variant="secondary" className="flex-1" onClick={onDone}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="flex-1 !text-n-red hover:!bg-n-red-bg"
+              onClick={() => {
+                if (window.confirm(`Remove ${editing.name} from the schedule?`)) onDelete(editing.id);
+              }}
+            >
+              <TrashIcon size={17} /> Delete
+            </Button>
+          </div>
+        )}
+      </div>
     </form>
   );
 }

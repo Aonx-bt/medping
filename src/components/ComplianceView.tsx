@@ -1,9 +1,17 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Patient } from '../types';
 import { addDays, dateKey, formatTime, shortDay } from '../lib/time';
-import { CheckIcon, XIcon, ClockIcon } from './Icons';
+import { ChartIcon } from './Icons';
+import { PageHeader, Properties, Property, SectionTitle, Tag, type TagColor } from './ui';
 
-const barColor = (score: number) => (score === 100 ? '#10b981' : score > 70 ? '#2563eb' : '#f59e0b');
+// Notion tag colours: green = every dose, blue = most, orange = needs attention.
+const barColor = (score: number) => (score === 100 ? '#448361' : score > 70 ? '#337ea9' : '#d9730d');
+const scoreTag = (score: number): TagColor => (score === 100 ? 'green' : score > 70 ? 'blue' : 'orange');
+const STATUS: Record<'Taken' | 'Missed' | 'Pending', { color: TagColor; emoji: string }> = {
+  Taken: { color: 'green', emoji: '✅' },
+  Missed: { color: 'red', emoji: '❌' },
+  Pending: { color: 'orange', emoji: '⏳' },
+};
 
 interface DayScore {
   date: string;
@@ -72,90 +80,75 @@ export default function ComplianceView({ patient }: { patient: Patient }) {
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-sm font-bold uppercase tracking-widest text-blue-600">{patient.name}</p>
-        <h1 className="elderly-title text-slate-900">Compliance Stats</h1>
-      </div>
+    <div>
+      <PageHeader icon="📊" title="Stats" subtitle={`${patient.name} · last 7 days`} />
 
-      <section className="rounded-[40px] bg-white p-5 shadow-sm ring-1 ring-slate-200">
-        <div className="mb-4 flex items-end justify-between px-1">
-          <div>
-            <h2 className="text-xl font-black text-slate-900">Adherence Score (%)</h2>
-            <p className="text-sm font-semibold text-slate-500">Last 7 days</p>
-          </div>
-          {weekScore !== null && (
-            <div className="text-right">
-              <p className="text-3xl font-black" style={{ color: barColor(weekScore) }}>{weekScore}%</p>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">weekly</p>
-            </div>
-          )}
-        </div>
-        <div className="h-60" role="img" aria-label={`Adherence over the last 7 days: ${days.map((d) => `${d.day} ${d.total ? d.score + '%' : 'no data'}`).join(', ')}`}>
+      <Properties>
+        <Property icon={<ChartIcon size={17} />} label="Weekly score">
+          {weekScore === null ? <span className="text-ink-3">No data yet</span> : <Tag color={scoreTag(weekScore)}>{weekScore}% adherence</Tag>}
+        </Property>
+      </Properties>
+
+      <SectionTitle>Adherence score (%)</SectionTitle>
+      <div className="rounded-md border border-line p-3 pt-4">
+        <div
+          className="h-60"
+          role="img"
+          aria-label={`Adherence over the last 7 days: ${days.map((d) => `${d.day} ${d.total ? d.score + '%' : 'no data'}`).join(', ')}`}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={days} margin={{ top: 8, right: 4, bottom: 0, left: -20 }}>
-              <CartesianGrid vertical={false} stroke="#e2e8f0" />
-              <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fill: '#64748b', fontSize: 12, fontWeight: 700 }} />
-              <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tickLine={false} axisLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
+              <CartesianGrid vertical={false} stroke="#e9e9e7" />
+              <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fill: '#787774', fontSize: 13 }} />
+              <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tickLine={false} axisLine={false} tick={{ fill: '#9b9a97', fontSize: 12 }} />
               <Tooltip
-                cursor={{ fill: '#f1f5f9' }}
+                cursor={{ fill: '#f7f6f3' }}
                 content={({ active, payload }) => {
-                  const d = active && payload?.[0]?.payload as DayScore | undefined;
+                  const d = active && (payload?.[0]?.payload as DayScore | undefined);
                   if (!d) return null;
                   return (
-                    <div className="rounded-2xl bg-slate-900 px-3 py-2 text-sm font-bold text-white shadow-lg">
+                    <div className="rounded-md border border-line bg-white px-3 py-2 text-[14px] text-ink shadow-lg">
                       {d.day}: {d.total ? `${d.score}% (${d.taken}/${d.total})` : d.date === today ? 'No doses due yet' : 'No doses scheduled'}
                     </div>
                   );
                 }}
               />
-              <Bar dataKey="score" radius={[10, 10, 4, 4]} maxBarSize={36} minPointSize={6}>
+              <Bar dataKey="score" radius={[4, 4, 0, 0]} maxBarSize={34} minPointSize={6} animationDuration={450}>
                 {days.map((d) => (
-                  <Cell key={d.date} fill={d.total ? barColor(d.score) : '#e2e8f0'} />
+                  <Cell key={d.date} fill={d.total ? barColor(d.score) : '#e9e9e7'} />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="mt-3 flex flex-wrap justify-center gap-4 text-xs font-bold text-slate-500">
-          <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-emerald-500" /> 100%</span>
-          <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-blue-600" /> Over 70%</span>
-          <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-amber-500" /> 70% or less</span>
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <Tag color="green">100%</Tag>
+          <Tag color="blue">Over 70%</Tag>
+          <Tag color="orange">70% or less</Tag>
         </div>
-      </section>
+      </div>
 
-      <section>
-        <h2 className="mb-3 px-1 text-2xl font-black text-slate-900">History Log</h2>
-        {log.length === 0 ? (
-          <p className="rounded-[32px] bg-white p-6 text-center text-base font-semibold text-slate-500 ring-1 ring-slate-200">
-            No doses recorded yet.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {log.map((item) => (
-              <li key={item.key} className="flex items-center gap-3 rounded-3xl bg-white p-4 ring-1 ring-slate-200">
-                <span
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
-                    item.status === 'Taken'
-                      ? 'bg-emerald-100 text-emerald-600'
-                      : item.status === 'Missed'
-                        ? 'bg-rose-100 text-rose-600'
-                        : 'bg-amber-100 text-amber-600'
-                  }`}
-                >
-                  {item.status === 'Taken' ? <CheckIcon size={22} /> : item.status === 'Missed' ? <XIcon size={22} /> : <ClockIcon size={22} />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-lg font-black text-slate-900">
-                    {item.name} <span className="font-semibold text-slate-400">{item.dosage}</span>
-                  </p>
-                  <p className={`text-sm font-bold ${item.status === 'Missed' ? 'text-rose-600' : 'text-slate-500'}`}>{item.detail}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <SectionTitle>History</SectionTitle>
+      {log.length === 0 ? (
+        <p className="elderly-text text-ink-2">No doses recorded yet.</p>
+      ) : (
+        <ul className="border-t border-line">
+          {log.map((item) => (
+            <li key={item.key} className="flex items-center gap-3 border-b border-line px-2 py-3">
+              <span className="w-7 shrink-0 text-center text-[18px]" aria-hidden="true">
+                {STATUS[item.status].emoji}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[18px] font-semibold text-ink">
+                  {item.name} <span className="font-normal text-ink-2">{item.dosage}</span>
+                </p>
+                <p className="text-[15px] text-ink-2">{item.detail}</p>
+              </div>
+              <Tag color={STATUS[item.status].color}>{item.status}</Tag>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
