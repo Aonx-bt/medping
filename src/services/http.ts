@@ -22,7 +22,7 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     const message =
       body.code === 'MISSING_CONFIG'
-        ? 'This feature is not configured on the server yet (missing API key).'
+        ? `Server setup problem: ${typeof body.error === 'string' ? body.error.replace(' on the server', '') : 'an API key is missing'}. Check the Environment Variables in Vercel, then redeploy.`
         : typeof body.error === 'string'
           ? body.error
           : `Request failed (${res.status})`;
