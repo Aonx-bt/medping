@@ -18,6 +18,7 @@ export const STATUS_COLOR: Record<Medicine['status'], TagColor> = { Taken: 'gree
 export const TIMING_COLOR: Record<Timing, TagColor> = { Morning: 'yellow', Afternoon: 'orange', Night: 'purple' };
 
 export default function Dashboard({ patient, callCount, onEdit, onAddMed, onOpenHistory, onOpenAgent, onDismissWarning }: Props) {
+  const [videoOpen, setVideoOpen] = useState(false);
   const meds = [...patient.medicines].sort((a, b) => a.timeSlot.localeCompare(b.timeSlot));
   const taken = meds.filter((m) => m.status === 'Taken').length;
   const remaining = meds.filter((m) => m.status === 'Pending').length;
@@ -66,8 +67,8 @@ export default function Dashboard({ patient, callCount, onEdit, onAddMed, onOpen
 
       {/* Nurse Vidya */}
       {meds.length > 0 && (
-        <div className="relative mt-7">
-          <Callout icon="👩‍⚕️" color="green" onClick={onOpenAgent} className="pr-14">
+        <div className="relative mt-7 overflow-visible rounded-md bg-n-green-bg">
+          <Callout icon="👩‍⚕️" color="green" onClick={onOpenAgent} className="rounded-b-none pr-14">
             <span className="block text-[19px] font-semibold">Talk to Nurse Vidya</span>
             <span className="block text-ink-2">She checks in about today's medicine in English, हिन्दी and more.</span>
             <span className="mt-2 inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] bg-white/80 px-2 py-0.5 text-[14px] font-medium text-n-green">
@@ -75,6 +76,21 @@ export default function Dashboard({ patient, callCount, onEdit, onAddMed, onOpen
             </span>
           </Callout>
           <InfoNudge />
+          <button
+            onClick={() => setVideoOpen(true)}
+            className="flex w-full items-center gap-3 rounded-b-md border-t border-n-green/15 p-3 pl-4 text-left transition hover:brightness-[0.97]"
+          >
+            <span className="relative h-12 w-20 shrink-0 overflow-hidden rounded-[4px] bg-ink/10">
+              <img src="/demo/vidya-call-poster.jpg" alt="" className="h-full w-full object-cover" loading="lazy" />
+              <span className="absolute inset-0 flex items-center justify-center bg-ink/25">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 pl-0.5 text-[11px] text-ink">▶</span>
+              </span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-semibold text-ink">Watch Vidya call a patient's phone</span>
+              <span className="block text-[14px] text-ink-2">1:27 demo · phone calls run on the Bolna AI platform</span>
+            </span>
+          </button>
         </div>
       )}
 
@@ -148,6 +164,36 @@ export default function Dashboard({ patient, callCount, onEdit, onAddMed, onOpen
         </span>
         <ChevronRightIcon size={20} className="shrink-0 text-ink-3" />
       </button>
+
+      {videoOpen && <DemoVideo onClose={() => setVideoOpen(false)} />}
+    </div>
+  );
+}
+
+/** The recorded demo of Nurse Vidya phoning a patient through Bolna. */
+function DemoVideo({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-3" role="dialog" aria-modal="true" aria-label="Demo: Nurse Vidya calls a patient" onClick={onClose}>
+      <div className="animate-slide-up w-full max-w-3xl overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-[16px] font-semibold text-ink">📞 Nurse Vidya calls a patient</p>
+            <p className="truncate text-[14px] text-ink-2">Real phone call via the Bolna AI platform</p>
+          </div>
+          <button onClick={onClose} aria-label="Close video" className="rounded-md p-2 text-ink-3 hover:bg-hover">
+            <XIcon size={20} />
+          </button>
+        </div>
+        <video src="/demo/vidya-call.mp4" poster="/demo/vidya-call-poster.jpg" controls autoPlay playsInline preload="metadata" className="aspect-video w-full bg-black">
+          Your browser can't play this video. <a href="/demo/vidya-call.mp4">Download it</a> instead.
+        </video>
+      </div>
     </div>
   );
 }

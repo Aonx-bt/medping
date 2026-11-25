@@ -4,13 +4,13 @@
 
 MedPing isn't just a reminder app – it's an autonomous agent. When a dose is due it *phones the patient*, has a short conversation with them, and uses the AI-generated call summary to mark the dose as taken, retrying if they don't confirm. Caregivers add medicines by snapping a photo of the prescription, and track adherence over the week.
 
-> 🎥 **Demo video of a real phone call:** _add link here_
+> 🎥 **Demo video of a real phone call:** [watch Nurse Vidya call a patient](https://medp-bay.vercel.app/demo/vidya-call.mp4) (1:27, via the Bolna AI platform). It is also on the app's home screen, under the Talk to Nurse Vidya card.
 
 ## Try it
 
 | | |
 |---|---|
-| **Live demo** | _add your Vercel URL here_ |
+| **Live demo** | [medp-bay.vercel.app](https://medp-bay.vercel.app) |
 | **No phone needed** | Open **Sadhna → Talk to Nurse Vidya** and have a real spoken conversation with the reminder agent in your browser – in English, Hindi or any of 11 Indian languages. Tell Vidya you took your medicine and how you feel, and watch the dose flip to **Taken** with your wellbeing report logged. |
 
 All data lives in your own browser (`localStorage`), so every visitor gets their own sandbox with a sample patient.
