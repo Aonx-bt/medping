@@ -1,8 +1,9 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { Patient } from '../types';
+import type { CallLogEntry, Patient } from '../types';
+import { weeklyCommentary } from '../lib/insights';
 import { addDays, dateKey, formatTime, shortDay } from '../lib/time';
 import { ChartIcon } from './Icons';
-import { PageHeader, Properties, Property, SectionTitle, Tag, type TagColor } from './ui';
+import { Callout, PageHeader, Properties, Property, SectionTitle, Tag, type TagColor } from './ui';
 
 // Notion tag colours: green = every dose, blue = most, orange = needs attention.
 const barColor = (score: number) => (score === 100 ? '#448361' : score > 70 ? '#337ea9' : '#d9730d');
@@ -21,7 +22,7 @@ interface DayScore {
   total: number;
 }
 
-export default function ComplianceView({ patient }: { patient: Patient }) {
+export default function ComplianceView({ patient, callHistory }: { patient: Patient; callHistory: CallLogEntry[] }) {
   const today = dateKey();
   const history = patient.history ?? [];
 
@@ -45,6 +46,7 @@ export default function ComplianceView({ patient }: { patient: Patient }) {
   const weekTaken = tracked.reduce((s, d) => s + d.taken, 0);
   const weekTotal = tracked.reduce((s, d) => s + d.total, 0);
   const weekScore = weekTotal ? Math.round((weekTaken / weekTotal) * 100) : null;
+  const commentary = weeklyCommentary(patient, days, callHistory);
 
   type LogItem = { key: string; name: string; dosage: string; date: string; status: 'Taken' | 'Missed' | 'Pending'; detail: string };
   const log: LogItem[] = [
@@ -81,13 +83,19 @@ export default function ComplianceView({ patient }: { patient: Patient }) {
 
   return (
     <div>
-      <PageHeader icon="📊" title="Stats" subtitle={`${patient.name} · last 7 days`} />
+      <PageHeader icon="📊" title="Weekly stats" subtitle={`${patient.name} · last 7 days`} />
 
       <Properties>
         <Property icon={<ChartIcon size={17} />} label="Weekly score">
           {weekScore === null ? <span className="text-ink-3">No data yet</span> : <Tag color={scoreTag(weekScore)}>{weekScore}% adherence</Tag>}
         </Property>
       </Properties>
+
+      {commentary && (
+        <Callout icon="📝" color="blue" className="mt-5">
+          {commentary}
+        </Callout>
+      )}
 
       <SectionTitle>Adherence score (%)</SectionTitle>
       <div className="rounded-md border border-line p-3 pt-4">
@@ -128,7 +136,7 @@ export default function ComplianceView({ patient }: { patient: Patient }) {
         </div>
       </div>
 
-      <SectionTitle>History</SectionTitle>
+      <SectionTitle>Logs</SectionTitle>
       {log.length === 0 ? (
         <p className="elderly-text text-ink-2">No doses recorded yet.</p>
       ) : (

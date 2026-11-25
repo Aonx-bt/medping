@@ -11,7 +11,7 @@ MedPing isn't just a reminder app – it's an autonomous agent. When a dose is d
 | | |
 |---|---|
 | **Live demo** | _add your Vercel URL here_ |
-| **No phone needed** | Open **Sadhna → Talk to Vaidya** and have a real spoken conversation with the reminder agent in your browser – in English, Hindi or any of 11 Indian languages. Tell Vaidya you took your medicine and how you feel, and watch the dose flip to **Taken** with your wellbeing report logged. |
+| **No phone needed** | Open **Sadhna → Talk to Nurse Vidya** and have a real spoken conversation with the reminder agent in your browser – in English, Hindi or any of 11 Indian languages. Tell Vidya you took your medicine and how you feel, and watch the dose flip to **Taken** with your wellbeing report logged. |
 
 All data lives in your own browser (`localStorage`), so every visitor gets their own sandbox with a sample patient.
 
@@ -21,12 +21,12 @@ All data lives in your own browser (`localStorage`), so every visitor gets their
 - **Dashboard** – today's doses with Taken / Remaining counts and a live *Calling…* indicator.
 - **AI Prescription Scanner** – Sarvam Vision (Doc AI extract) turns a prescription photo into structured medicines using a JSON schema. A dose taken at several times of day (e.g. `1-0-1`) becomes one entry per time, and one tap adds each to the schedule.
 - **Photo Enhancer** – sharpens, brightens or boosts contrast on a blurry or dim prescription photo on the device, with no upload, before scanning it again.
-- **Call history** – every reminder call with its outcome, and for Vaidya calls the patient's feeling, side effects and discomfort score.
-- **Vaidya, the multilingual voice agent** – a full spoken conversation in the browser on Sarvam AI's stack (details below). It confirms the dose, asks about side effects and a 1–10 discomfort score, and logs a structured report for the caregiver.
-- **Compliance stats** – 7-day adherence chart (Recharts) and a dose history log.
+- **Call history** – every reminder call with its outcome, and for Vidya calls the patient's feeling, side effects and discomfort score.
+- **Vidya, the multilingual voice agent** – a full spoken conversation in the browser on Sarvam AI's stack (details below). It confirms the dose, asks about side effects and a 1–10 discomfort score, and logs a structured report for the caregiver.
+- **Weekly stats** – a one-line read on progress and recovery, a 7-day adherence chart (Recharts) and dose logs.
 - **Elderly-friendly UI** – large type (`elderly-text`, `elderly-title`), big tap targets, high contrast, mobile-first.
 
-## Vaidya – the in-browser voice agent (Sarvam AI)
+## Vidya – the in-browser voice agent (Sarvam AI)
 
 Each turn of the conversation is one request to `/api/agent/turn`:
 
@@ -34,15 +34,15 @@ Each turn of the conversation is one request to `/api/agent/turn`:
 mic ──▶ voice-activity detection ──▶ Sarvam STT (saaras:v4, language auto-detect)
                                         │ transcript + language
                                         ▼
-                        Sarvam chat (sarvam-105b-conversations) with the Vaidya prompt
+                        Sarvam chat (sarvam-105b-conversations) with the Vidya prompt
                                         │ reply (in the patient's language)
                                         ▼
 speaker ◀── Sarvam TTS (bulbul:v4-flash, calm female ‘medical’ voice, language picked from the reply's script)
 ```
 
-- **Multilingual:** Vaidya opens in the language you pick and then answers in whatever language the patient speaks: English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi or Odia.
+- **Multilingual:** Vidya opens in the language you pick and then answers in whatever language the patient speaks: English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi or Odia.
 - **Hands-free:** the recording stops on its own when the patient pauses. There is also an “I'm done speaking” button, and answers can be typed when no microphone is available.
-- **Ends itself:** when Vaidya says goodbye, `/api/agent/outcome` turns the transcript into structured JSON (`took_medicine`, `feeling`, `side_effects`, `discomfort_score`, `language`, `follow_up_needed`, `summary`) using Sarvam's JSON-schema output.
+- **Ends itself:** when Vidya says goodbye, `/api/agent/outcome` turns the transcript into structured JSON (`took_medicine`, `feeling`, `side_effects`, `discomfort_score`, `language`, `follow_up_needed`, `summary`) using Sarvam's JSON-schema output.
 - **The prompt** lives in [`server/vaidyaPrompt.ts`](server/vaidyaPrompt.ts), word for word. The server fills in the patient, medicine, dosage and timing, and adds a few voice-app rules: short spoken replies, reply in the patient's language, and an end-of-call marker.
 
 ## How the automation loop works
@@ -72,16 +72,16 @@ src/                         React 19 + TypeScript + Tailwind v4 (Vite)
   App.tsx                    state, persistence, Compliance Engine + Outcome Poller
   types.ts                   Patient, Medicine, CallLogEntry, …
   components/                ProfilePicker, Dashboard, Scheduler, PrescriptionEditor,
-                             ComplianceView, CallHistory, VoiceAgent (Vaidya), ui.tsx (Notion-style building blocks)
+                             ComplianceView, CallHistory, VoiceAgent (Vidya), ui.tsx (Notion-style building blocks)
   services/                  voiceAgentService.ts, vaidyaAgentService.ts, prescriptionService.ts (browser clients)
 api/                         Vercel serverless functions – the only place API keys are used
   bolna/call.ts              POST  → api.bolna.ai/call
   bolna/status.ts            GET   → Bolna call / execution status
   sarvam/scan.ts             POST  start a Sarvam Vision extract job for a prescription photo
   sarvam/scan-status.ts      GET   poll the job → medicines
-  agent/turn.ts              POST  one Vaidya turn: Sarvam STT → chat → TTS
+  agent/turn.ts              POST  one Vidya turn: Sarvam STT → chat → TTS
   agent/outcome.ts           POST  conversation → structured outcome (JSON schema)
-server/                      shared server code (Bolna and Sarvam clients, Vaidya prompt, HTTP helpers)
+server/                      shared server code (Bolna and Sarvam clients, Vidya prompt, HTTP helpers)
 ```
 
 The browser never sees an API key: every Bolna and Sarvam request goes through `/api/*`.
@@ -98,8 +98,8 @@ npm run dev              # http://localhost:5173 – serves the /api routes too
 |---|---|
 | `BOLNA_API_KEY` | Placing reminder calls ([Bolna dashboard](https://platform.bolna.ai)) |
 | `BOLNA_AGENT_ID` | The Bolna agent that conducts the reminder call |
-| `SARVAM_API_KEY` | The Vaidya voice agent and prescription scanning ([Sarvam dashboard](https://dashboard.sarvam.ai)) |
-| `SARVAM_TTS_SPEAKER` | *Optional.* Override Vaidya's voice (default: Bulbul v4 `ritu_en_medical` for English, `ritu_hi_medical` otherwise) |
+| `SARVAM_API_KEY` | The Vidya voice agent and prescription scanning ([Sarvam dashboard](https://dashboard.sarvam.ai)) |
+| `SARVAM_TTS_SPEAKER` | *Optional.* Override Vidya's voice (default: Bulbul v4 `ritu_en_medical` for English, `ritu_hi_medical` otherwise) |
 
 `.env` is git-ignored – never commit real keys.
 
@@ -111,7 +111,7 @@ npm run dev              # http://localhost:5173 – serves the /api routes too
 
 ## Setting up the Bolna agent
 
-Each call sends these variables in `user_data`: `patient_name`, `medicine_name`, `dosage`, `timing` and `time_slot`. For phone calls that behave like the browser agent, paste the Vaidya prompt from [`server/vaidyaPrompt.ts`](server/vaidyaPrompt.ts) into the Bolna agent. Its placeholders are written `{{medicine_name}}`; change them to Bolna's variable syntax if it differs.
+Each call sends these variables in `user_data`: `patient_name`, `medicine_name`, `dosage`, `timing` and `time_slot`. For phone calls that behave like the browser agent, paste the Vidya prompt from [`server/vaidyaPrompt.ts`](server/vaidyaPrompt.ts) into the Bolna agent. Its placeholders are written `{{medicine_name}}`; change them to Bolna's variable syntax if it differs.
 
 For the automatic confirmation to work, have the agent's **summary** state clearly whether the patient *took* / *confirmed* the dose or has *not taken* it.
 

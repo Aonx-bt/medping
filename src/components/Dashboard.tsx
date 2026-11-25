@@ -1,6 +1,7 @@
+import { useEffect, useState } from 'react';
 import type { Medicine, Patient, Timing } from '../types';
 import { daysLeft, formatTime, TIMING_EMOJI } from '../lib/time';
-import { CalendarIcon, CheckIcon, ChevronRightIcon, ClockIcon, EditIcon, ExternalIcon, PlusIcon } from './Icons';
+import { CalendarIcon, CheckIcon, ChevronRightIcon, ClockIcon, EditIcon, ExternalIcon, PlusIcon, XIcon } from './Icons';
 import { Button, Callout, PageHeader, Properties, Property, SectionTitle, Tag, type TagColor } from './ui';
 
 interface Props {
@@ -63,17 +64,18 @@ export default function Dashboard({ patient, callCount, onEdit, onAddMed, onOpen
         </Callout>
       )}
 
-      {/* Vaidya */}
+      {/* Nurse Vidya */}
       {meds.length > 0 && (
-        <Callout icon="👩‍⚕️" color="green" className="mt-7" onClick={onOpenAgent}>
-            <span className="flex items-center gap-3">
-              <span className="min-w-0 flex-1">
-                <span className="block text-[19px] font-semibold">Talk to Vaidya</span>
-                <span className="block text-ink-2">Your nurse checks in about today's medicine. Speaks English, हिन्दी and more.</span>
-              </span>
-              <ChevronRightIcon size={22} className="shrink-0 text-n-green" />
+        <div className="relative mt-7">
+          <Callout icon="👩‍⚕️" color="green" onClick={onOpenAgent} className="pr-14">
+            <span className="block text-[19px] font-semibold">Talk to Nurse Vidya</span>
+            <span className="block text-ink-2">She checks in about today's medicine in English, हिन्दी and more.</span>
+            <span className="mt-2 inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] bg-white/80 px-2 py-0.5 text-[14px] font-medium text-n-green">
+              ⚡ Built on Sarvam API stack
             </span>
-        </Callout>
+          </Callout>
+          <InfoNudge />
+        </div>
       )}
 
       {/* Schedule */}
@@ -147,5 +149,72 @@ export default function Dashboard({ patient, callCount, onEdit, onAddMed, onOpen
         <ChevronRightIcon size={20} className="shrink-0 text-ink-3" />
       </button>
     </div>
+  );
+}
+
+const SEEN_KEY = 'medping_seen_vidya_info';
+
+/** An (i) that pulses until opened once, explaining what Nurse Vidya does. */
+function InfoNudge() {
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(() => {
+    try {
+      return localStorage.getItem(SEEN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const toggle = () => {
+    setOpen((o) => !o);
+    if (!seen) {
+      setSeen(true);
+      try {
+        localStorage.setItem(SEEN_KEY, '1');
+      } catch {
+        /* private mode */
+      }
+    }
+  };
+
+  return (
+    <>
+      <button
+        onClick={toggle}
+        aria-label="What is Nurse Vidya?"
+        aria-expanded={open}
+        className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border text-[17px] font-bold italic transition ${
+          seen ? 'border-n-green/30 bg-white text-n-green' : 'animate-nudge border-accent bg-accent text-white shadow-lg shadow-accent/40'
+        }`}
+      >
+        {!seen && <span className="absolute inset-0 animate-ping rounded-full bg-accent/60" />}
+        <span className="relative font-serif">i</span>
+      </button>
+      {open && (
+        <>
+          <button className="fixed inset-0 z-20 cursor-default" aria-label="Close" onClick={() => setOpen(false)} />
+          <div role="dialog" aria-label="About Nurse Vidya" className="animate-slide-up absolute right-0 top-14 z-30 w-[min(20rem,calc(100vw-3rem))] rounded-md border border-line bg-white p-4 shadow-xl">
+            <span className="absolute -top-1.5 right-6 h-3 w-3 rotate-45 border-l border-t border-line bg-white" />
+            <div className="flex items-start gap-2">
+              <span className="text-[20px]" aria-hidden="true">📞</span>
+              <p className="flex-1 text-[16px] leading-6 text-ink">
+                This is the voice agent that will call you on your registered phone number when your medicine is due.
+              </p>
+              <button onClick={() => setOpen(false)} aria-label="Close" className="-mr-1 -mt-1 rounded-md p-1 text-ink-3 hover:bg-hover">
+                <XIcon size={16} />
+              </button>
+            </div>
+            <p className="mt-2 pl-7 text-[15px] text-ink-2">Tap the card to try the conversation right here in your browser.</p>
+          </div>
+        </>
+      )}
+    </>
   );
 }

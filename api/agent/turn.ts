@@ -17,7 +17,7 @@ interface TurnBody {
 const MAX_AUDIO_BYTES = 3_000_000; // ~25 s of Opus, well under the 30 s limit of Sarvam's sync STT
 
 /**
- * One conversational turn: patient audio/text → Sarvam STT → Vaidya (Sarvam chat) → Sarvam TTS.
+ * One conversational turn: patient audio/text → Sarvam STT → Vidya (Sarvam chat) → Sarvam TTS.
  * With no audio/text and an empty history it produces the opening line.
  */
 export default route('POST', async (req, res) => {

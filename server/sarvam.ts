@@ -7,7 +7,7 @@ const STT_MODEL = 'saaras:v4';
 const TTS_MODEL = 'bulbul:v4-flash';
 const FALLBACK_TTS_MODEL = 'bulbul:v3';
 
-/** Vaidya's voice: a calm, medical-style persona (one voice across languages). */
+/** Vidya's voice: a calm, medical-style persona (one voice across languages). */
 function speakerFor(language: string): string {
   if (process.env.SARVAM_TTS_SPEAKER) return process.env.SARVAM_TTS_SPEAKER;
   return language === 'en-IN' ? 'ritu_en_medical' : 'ritu_hi_medical';
@@ -208,7 +208,7 @@ const OUTCOME_SCHEMA = {
 };
 
 export async function summarizeCall(ctx: CallContext, history: ChatMessage[]): Promise<CallOutcome> {
-  const transcript = history.map((m) => `${m.role === 'assistant' ? 'Vaidya' : 'Patient'}: ${m.content}`).join('\n');
+  const transcript = history.map((m) => `${m.role === 'assistant' ? 'Vidya' : 'Patient'}: ${m.content}`).join('\n');
   const raw = await chat({
     temperature: 0.1,
     max_tokens: 400,

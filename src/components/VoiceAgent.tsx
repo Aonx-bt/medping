@@ -185,7 +185,7 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
             // Speech was too unclear to transcribe: tell the agent, so it can ask again.
             res = await VaidyaAgentService.turn({ context: ctxVars, history: history.current, startLanguage: language, lastLanguage, text: UNCLEAR });
             history.current.push({ role: 'user', content: UNCLEAR });
-            setLines((l) => [...l, { who: 'event', text: "Vaidya couldn't hear that clearly" }]);
+            setLines((l) => [...l, { who: 'event', text: "Vidya couldn't hear that clearly" }]);
             continue;
           }
           silences = 0;
@@ -244,9 +244,9 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
   const status: Record<Phase, string> = {
     setup: '',
     connecting: 'Connecting…',
-    speaking: 'Vaidya is speaking',
+    speaking: 'Vidya is speaking',
     listening: textMode ? 'Your turn – type your answer' : heard ? 'Listening…' : 'Your turn – please speak',
-    thinking: 'Vaidya is thinking…',
+    thinking: 'Vidya is thinking…',
     summarizing: 'Writing up the call…',
     done: 'Call ended',
     error: 'Call failed',
@@ -254,13 +254,13 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
   const statusColor = phase === 'error' ? 'red' : phase === 'listening' ? 'green' : phase === 'done' ? 'gray' : 'blue';
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-center bg-ink/30" role="dialog" aria-modal="true" aria-label="Vaidya voice agent">
+    <div className="fixed inset-0 z-50 flex justify-center bg-ink/30" role="dialog" aria-modal="true" aria-label="Nurse Vidya voice agent">
       <div className="animate-slide-up flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-          <span className="text-[15px] text-ink-2">MedPing / Vaidya</span>
+          <span className="text-[15px] text-ink-2">MedPing / Nurse Vidya</span>
           {!inCall && phase !== 'summarizing' && (
-            <button onClick={onClose} aria-label="Close Vaidya" className="rounded-md p-2 text-ink-3 hover:bg-hover">
+            <button onClick={onClose} aria-label="Close Nurse Vidya" className="rounded-md p-2 text-ink-3 hover:bg-hover">
               <XIcon size={20} />
             </button>
           )}
@@ -274,7 +274,7 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
             )}
             <span className="relative flex h-24 w-24 items-center justify-center rounded-full border border-line bg-n-pink-bg text-[52px]">👩‍⚕️</span>
           </div>
-          <p className="mt-4 text-[26px] font-bold tracking-tight text-ink">Vaidya</p>
+          <p className="mt-4 text-[26px] font-bold tracking-tight text-ink">Nurse Vidya</p>
           <p className="text-[16px] text-ink-2">Your medicine nurse · Sarvam AI</p>
           {phase !== 'setup' && (
             <p className="mt-3" aria-live="polite">
@@ -287,7 +287,7 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
         {phase === 'setup' && (
           <div className="mt-7 flex-1 space-y-5 overflow-y-auto px-6">
             <Callout icon="💬">
-              Vaidya will talk with you about your medicine, just like a phone call. Answer out loud in English, Hindi or another Indian language –
+              Vidya will talk with you about your medicine, just like a phone call. Answer out loud in English, Hindi or another Indian language –
               she replies in the language you speak.
             </Callout>
             <div>
@@ -304,7 +304,7 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
             </div>
             <div>
               <label htmlFor="agent-lang" className={labelClass}>
-                Vaidya starts in
+                Vidya starts in
               </label>
               <select id="agent-lang" value={language} onChange={(e) => setLanguage(e.target.value)} className={fieldClass}>
                 {AGENT_LANGUAGES.map((l) => (
@@ -336,7 +336,7 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
                   </span>
                   <div className="min-w-0">
                     <p className="text-[14px] font-medium text-ink-2">
-                      Vaidya{l.lang && l.lang !== 'en-IN' ? ` · ${languageName(l.lang)}` : ''}
+                      Vidya{l.lang && l.lang !== 'en-IN' ? ` · ${languageName(l.lang)}` : ''}
                     </p>
                     <p className="elderly-text text-ink">{l.text}</p>
                   </div>
@@ -437,7 +437,7 @@ function OutcomeView({ outcome, medicine }: { outcome: CallOutcome; medicine: Me
     <div className="mt-6 flex-1 space-y-5 overflow-y-auto px-6">
       <Callout icon={taken ? '✅' : '⏳'} color={taken ? 'green' : 'orange'}>
         <p className="font-semibold">{taken ? `${medicine.name} marked as taken` : `${medicine.name} not confirmed yet`}</p>
-        {!taken && <p className="text-ink-2">Vaidya will check in again in about 10 minutes.</p>}
+        {!taken && <p className="text-ink-2">Vidya will check in again in about 10 minutes.</p>}
       </Callout>
 
       <dl className="grid grid-cols-[8.5rem_1fr] items-center gap-x-2 gap-y-3 text-[17px]">

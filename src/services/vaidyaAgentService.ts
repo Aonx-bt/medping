@@ -1,6 +1,6 @@
 import { apiFetch } from './http';
 
-/** Variables substituted into the Vaidya prompt on the server. */
+/** Variables substituted into the Vidya prompt on the server. */
 export interface AgentContext {
   patient_name: string;
   medicine_name: string;
@@ -50,7 +50,7 @@ export const AGENT_LANGUAGES: { code: string; label: string }[] = [
 export const languageName = (code: string | null | undefined) =>
   AGENT_LANGUAGES.find((l) => l.code === code)?.label.split(' · ').pop() ?? code ?? '';
 
-/** Client for the Vaidya voice agent (Sarvam STT → chat → TTS, all server-side). */
+/** Client for the Vidya voice agent (Sarvam STT → chat → TTS, all server-side). */
 export const VaidyaAgentService = {
   turn(input: {
     context: AgentContext;

@@ -40,9 +40,9 @@ export default function CallHistory({ patient, callHistory, onRefreshCall, onOpe
 
       {calls.length === 0 ? (
         <Callout icon="💬" className="mt-7">
-          <p>No calls yet. Talk to Vaidya and the conversation will appear here.</p>
+          <p>No calls yet. Talk to Nurse Vidya and the conversation will appear here.</p>
           <Button size="sm" className="mt-2" onClick={onOpenAgent}>
-            👩‍⚕️ Talk to Vaidya
+            👩‍⚕️ Talk to Nurse Vidya
           </Button>
         </Callout>
       ) : (
@@ -62,7 +62,7 @@ export default function CallHistory({ patient, callHistory, onRefreshCall, onOpe
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[18px] font-semibold text-ink">{c.medicineName}</span>
                       <span className="block text-[15px] text-ink-2">
-                        {c.mode === 'browser' ? 'Vaidya' : 'Phone'} · {relativeTime(c.createdAt)}
+                        {c.mode === 'browser' ? 'Nurse Vidya' : 'Phone'} · {relativeTime(c.createdAt)}
                         {c.trigger === 'auto' && ' · automatic'}
                       </span>
                     </span>

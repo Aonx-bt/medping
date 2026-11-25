@@ -84,3 +84,18 @@ details[open] > summary .toggle-caret {
 .animate-slide-up {
   animation: medping-fade-up 0.18s ease-out;
 }
+
+/* Attention nudge for the (i) on Nurse Vidya */
+@keyframes medping-nudge {
+  0%, 60%, 100% { transform: rotate(0) scale(1); }
+  10% { transform: rotate(-14deg) scale(1.12); }
+  20% { transform: rotate(12deg) scale(1.12); }
+  30% { transform: rotate(-8deg) scale(1.08); }
+  40% { transform: rotate(6deg) scale(1.04); }
+}
+.animate-nudge {
+  animation: medping-nudge 2.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-nudge, .animate-ring, .animate-ping { animation: none; }
+}

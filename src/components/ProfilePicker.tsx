@@ -28,7 +28,7 @@ export default function ProfilePicker({ patients, activeId, onSelect, onAdd, onD
 
   return (
     <div>
-      <PageHeader icon="👥" title="Patients" subtitle="Who are we caring for today?" />
+      <PageHeader icon="👥" title="Patients" />
 
       <ul className="mt-7 border-t border-line">
         {patients.map((p, i) => {

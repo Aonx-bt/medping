@@ -1,9 +1,11 @@
 import type { CallLogEntry, DoseRecord, Medicine, Patient } from '../types';
-import { addDays, dateKey } from './time';
+import { dateKey } from './time';
+import { DEMO_VERSION, sampleCalls, samplePatient, upgradeDemo } from './demo';
 
 export const STORAGE_KEYS = {
   patients: 'medping_patients',
   calls: 'medping_call_history',
+  demoVersion: 'medping_demo_version',
 } as const;
 
 const MAX_CALL_LOG = 20;
@@ -15,38 +17,6 @@ export function uid(prefix: string): string {
       ? crypto.randomUUID().slice(0, 8)
       : Math.random().toString(36).slice(2, 10);
   return `${prefix}_${Date.now().toString(36)}${rand}`;
-}
-
-function seedPatients(): Patient[] {
-  const today = dateKey();
-  const med: Medicine = {
-    id: uid('med'),
-    name: 'Atorvastatin',
-    dosage: '10mg',
-    timing: 'Night',
-    timeSlot: '21:00',
-    frequency: 'Daily',
-    duration: 'Ongoing',
-    status: 'Pending',
-    remindersSent: 0,
-    activeCallId: null,
-    startDate: addDays(today, -6),
-    statusDate: today,
-  };
-  // A sample week so the Stats chart has something to show; one dose was missed.
-  const history: DoseRecord[] = [-6, -5, -4, -3, -2, -1].map((offset) => {
-    const date = addDays(today, offset);
-    const missed = offset === -3;
-    return {
-      date,
-      medicineId: med.id,
-      medicineName: med.name,
-      dosage: med.dosage,
-      status: missed ? 'Missed' : 'Taken',
-      takenAt: missed ? undefined : new Date(`${date}T21:0${(offset + 7) % 6}:00`).toISOString(),
-    };
-  });
-  return [{ id: uid('pat'), name: 'Sadhna', phone: '', medicines: [med], lastUnverifiedPhone: null, history }];
 }
 
 function read<T>(key: string): T | null {
@@ -68,10 +38,21 @@ function write(key: string, value: unknown) {
 
 export function loadPatients(): Patient[] {
   const stored = read<Patient[]>(STORAGE_KEYS.patients);
-  const patients = (Array.isArray(stored) ? stored : seedPatients()).map((p) =>
+  let patients: Patient[];
+  if (Array.isArray(stored)) {
     // The sample patient used to be "John Doe".
-    p.name === 'John Doe' ? { ...p, name: 'Sadhna' } : p,
-  );
+    patients = stored.map((p) => (p.name === 'John Doe' ? { ...p, name: 'Sadhna' } : p));
+    if (read<string>(STORAGE_KEYS.demoVersion) !== DEMO_VERSION) {
+      const up = upgradeDemo(patients, loadCallHistory());
+      patients = up.patients;
+      write(STORAGE_KEYS.calls, up.calls);
+    }
+  } else {
+    const demo = samplePatient();
+    patients = [demo];
+    if (!loadCallHistory().length) write(STORAGE_KEYS.calls, sampleCalls(demo));
+  }
+  write(STORAGE_KEYS.demoVersion, DEMO_VERSION);
   const today = dateKey();
   return patients.map((p) => rolloverPatient(p, today));
 }

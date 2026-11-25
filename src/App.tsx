@@ -8,6 +8,7 @@ import ProfilePicker from './components/ProfilePicker';
 import Dashboard from './components/Dashboard';
 import Scheduler, { type MedicineDraft } from './components/Scheduler';
 import CallHistory from './components/CallHistory';
+import HelpGuide, { type HelpTarget } from './components/HelpGuide';
 import VoiceAgent from './components/VoiceAgent';
 import type { CallOutcome } from './services/vaidyaAgentService';
 import { ChartIcon, HomeIcon, PlusIcon, UsersIcon } from './components/Icons';
@@ -31,6 +32,7 @@ export default function App() {
   const [view, setView] = useState<ActiveView>('PROFILES');
   const [editingMedId, setEditingMedId] = useState<string | null>(null);
   const [agentOpen, setAgentOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => savePatients(patients), [patients]);
   useEffect(() => saveCallHistory(callHistory), [callHistory]);
@@ -258,7 +260,7 @@ export default function App() {
     setView('DASHBOARD');
   };
 
-  /** Result of a Vaidya browser conversation: confirm the dose and keep the wellbeing report. */
+  /** Result of a Vidya browser conversation: confirm the dose and keep the wellbeing report. */
   const agentResult = (med: Medicine, o: CallOutcome) => {
     if (!activePatient) return;
     const confirmed = o.took_medicine === 'yes';
@@ -299,8 +301,20 @@ export default function App() {
 
   /* ------------------------------- render ------------------------------- */
 
+  /** "Show me" from the help guide: open a patient if needed, then go to the feature. */
+  const showFeature = (t: HelpTarget) => {
+    setHelpOpen(false);
+    if (t === 'PROFILES') return go('PROFILES');
+    if (!activePatient && patients[0]) setActiveId(patients[0].id);
+    if (!activePatient && !patients[0]) return go('PROFILES');
+    if (t === 'AGENT') {
+      go('DASHBOARD');
+      setAgentOpen(true);
+    } else go(t);
+  };
+
   const callCount = activePatient ? callHistory.filter((c) => c.patientId === activePatient.id).length : 0;
-  const crumb: Partial<Record<ActiveView, string>> = { SCHEDULER: editingMed ? 'Edit medicine' : 'Add medicine', COMPLIANCE: 'Stats', VOICE_HUB: 'Call history' };
+  const crumb: Partial<Record<ActiveView, string>> = { SCHEDULER: editingMed ? 'Edit medicine' : 'Add medicine', COMPLIANCE: 'Weekly stats', VOICE_HUB: 'Call history' };
 
   return (
     <div className="min-h-screen bg-white">
@@ -381,7 +395,7 @@ export default function App() {
                 </div>
               }
             >
-              <ComplianceView patient={activePatient} />
+              <ComplianceView patient={activePatient} callHistory={callHistory} />
             </Suspense>
           ) : (
             <CallHistory
@@ -396,6 +410,23 @@ export default function App() {
         {agentOpen && activePatient && agentMedicine && (
           <VoiceAgent patient={activePatient} initialMedicine={agentMedicine} onClose={() => setAgentOpen(false)} onResult={agentResult} />
         )}
+
+        {!agentOpen && !helpOpen && (
+          <div
+            className={`pointer-events-none fixed inset-x-0 z-40 mx-auto flex max-w-lg justify-end px-4 ${
+              activePatient && view !== 'PROFILES' ? 'bottom-[5.5rem]' : 'bottom-6'
+            }`}
+          >
+            <button
+              onClick={() => setHelpOpen(true)}
+              aria-label="How to use MedPing"
+              className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full border border-line bg-white text-[24px] font-semibold text-ink shadow-[0_4px_16px_rgba(15,15,15,0.15)] transition hover:bg-hover"
+            >
+              ?
+            </button>
+          </div>
+        )}
+        {helpOpen && <HelpGuide onClose={() => setHelpOpen(false)} onGo={showFeature} />}
 
         {activePatient && view !== 'PROFILES' && (
           <nav

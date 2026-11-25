@@ -61,7 +61,7 @@ export interface CallLogEntry {
   confirmed?: boolean;
   summary?: string | null;
   error?: string;
-  /** Wellbeing reported on a Vaidya (Sarvam) conversation */
+  /** Wellbeing reported on a Vidya (Sarvam) conversation */
   wellbeing?: Wellbeing;
   createdAt: number;
 }
