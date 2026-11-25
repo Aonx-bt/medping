@@ -61,7 +61,17 @@ export interface CallLogEntry {
   confirmed?: boolean;
   summary?: string | null;
   error?: string;
+  /** Wellbeing reported on a Vaidya (Sarvam) conversation */
+  wellbeing?: Wellbeing;
   createdAt: number;
+}
+
+export interface Wellbeing {
+  feeling: string;
+  sideEffects: string[];
+  discomfort: number | null;
+  language: string;
+  followUpNeeded: boolean;
 }
 
 export interface CallStatus {

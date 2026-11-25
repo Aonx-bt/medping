@@ -8,7 +8,8 @@ import ProfilePicker from './components/ProfilePicker';
 import Dashboard from './components/Dashboard';
 import Scheduler, { type MedicineDraft } from './components/Scheduler';
 import VoiceHub from './components/VoiceHub';
-import type { BrowserCallResult } from './components/BrowserCall';
+import VoiceAgent from './components/VoiceAgent';
+import type { CallOutcome } from './services/vaidyaAgentService';
 import { ChartIcon, HomeIcon, PillIcon, PlusIcon } from './components/Icons';
 
 // Recharts is large; load the Stats view only when it's opened.
@@ -29,6 +30,7 @@ export default function App() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<ActiveView>('PROFILES');
   const [editingMedId, setEditingMedId] = useState<string | null>(null);
+  const [agentOpen, setAgentOpen] = useState(false);
 
   useEffect(() => savePatients(patients), [patients]);
   useEffect(() => saveCallHistory(callHistory), [callHistory]);
@@ -256,9 +258,11 @@ export default function App() {
     setView('DASHBOARD');
   };
 
-  const browserResult = (med: Medicine, r: BrowserCallResult) => {
+  /** Result of a Vaidya browser conversation: confirm the dose and keep the wellbeing report. */
+  const agentResult = (med: Medicine, o: CallOutcome) => {
     if (!activePatient) return;
-    if (r.confirmed) updateMedicine(activePatient.id, med.id, { status: 'Taken', lastTaken: new Date().toISOString() });
+    const confirmed = o.took_medicine === 'yes';
+    if (confirmed) updateMedicine(activePatient.id, med.id, { status: 'Taken', lastTaken: new Date().toISOString() });
     addLog({
       callId: null,
       mode: 'browser',
@@ -268,10 +272,23 @@ export default function App() {
       medicineId: med.id,
       medicineName: med.name,
       status: 'completed',
-      confirmed: r.confirmed,
-      summary: r.summary,
+      confirmed,
+      summary: o.summary,
+      wellbeing: {
+        feeling: o.feeling,
+        sideEffects: o.side_effects,
+        discomfort: o.discomfort_score,
+        language: o.language,
+        followUpNeeded: o.follow_up_needed,
+      },
     });
   };
+
+  /** The dose a conversation starts with: the next pending one, else the first scheduled. */
+  const agentMedicine = activePatient
+    ? ([...activePatient.medicines].sort((a, b) => a.timeSlot.localeCompare(b.timeSlot)).find((m) => m.status === 'Pending') ??
+      [...activePatient.medicines].sort((a, b) => a.timeSlot.localeCompare(b.timeSlot))[0])
+    : undefined;
 
   const go = (v: ActiveView) => {
     if (v !== 'SCHEDULER') setEditingMedId(null);
@@ -328,6 +345,7 @@ export default function App() {
               }}
               onAddMed={() => go('SCHEDULER')}
               onOpenVoiceHub={() => go('VOICE_HUB')}
+              onOpenAgent={() => setAgentOpen(true)}
               onDismissWarning={() => updatePatient(activePatient.id, { lastUnverifiedPhone: null })}
             />
           ) : view === 'SCHEDULER' ? (
@@ -350,10 +368,14 @@ export default function App() {
               callHistory={callHistory}
               onGetCall={(phone, med) => placeCall(activePatient, med, phone, 'manual')}
               onRefreshCall={refreshCall}
-              onBrowserResult={browserResult}
+              onOpenAgent={() => setAgentOpen(true)}
             />
           )}
         </main>
+
+        {agentOpen && activePatient && agentMedicine && (
+          <VoiceAgent patient={activePatient} initialMedicine={agentMedicine} onClose={() => setAgentOpen(false)} onResult={agentResult} />
+        )}
 
         {activePatient && (
           <nav

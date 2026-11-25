@@ -1,6 +1,6 @@
 import type { Medicine, Patient } from '../types';
 import { daysLeft, formatTime, TIMING_EMOJI } from '../lib/time';
-import { AlertIcon, ChevronRightIcon, EditIcon, ExternalIcon, PhoneIcon, PlusIcon, UsersIcon } from './Icons';
+import { AlertIcon, ChevronRightIcon, EditIcon, ExternalIcon, MicIcon, PhoneIcon, PlusIcon, UsersIcon } from './Icons';
 
 interface Props {
   patient: Patient;
@@ -8,6 +8,7 @@ interface Props {
   onEdit: (medId: string) => void;
   onAddMed: () => void;
   onOpenVoiceHub: () => void;
+  onOpenAgent: () => void;
   onDismissWarning: () => void;
 }
 
@@ -17,7 +18,7 @@ const STATUS_STYLE: Record<Medicine['status'], string> = {
   Missed: 'bg-rose-100 text-rose-700',
 };
 
-export default function Dashboard({ patient, onSwitch, onEdit, onAddMed, onOpenVoiceHub, onDismissWarning }: Props) {
+export default function Dashboard({ patient, onSwitch, onEdit, onAddMed, onOpenVoiceHub, onOpenAgent, onDismissWarning }: Props) {
   const meds = [...patient.medicines].sort((a, b) => a.timeSlot.localeCompare(b.timeSlot));
   const taken = meds.filter((m) => m.status === 'Taken').length;
   const remaining = meds.filter((m) => m.status === 'Pending').length;
@@ -147,6 +148,24 @@ export default function Dashboard({ patient, onSwitch, onEdit, onAddMed, onOpenV
           </ul>
         )}
       </section>
+
+      {/* Browser voice agent */}
+      {meds.length > 0 && (
+        <button
+          onClick={onOpenAgent}
+          className="relative flex w-full items-center gap-4 overflow-hidden rounded-[32px] bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-left text-white shadow-lg shadow-emerald-600/20 transition active:scale-[0.99]"
+        >
+          <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+            <span className="animate-ring absolute inset-0 rounded-2xl bg-white/30" />
+            <MicIcon size={26} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xl font-black">Talk to Vaidya</span>
+            <span className="block text-base font-medium text-emerald-50">Demo voice agent · speaks English, हिन्दी & more</span>
+          </span>
+          <ChevronRightIcon size={26} className="shrink-0 text-white/70" />
+        </button>
+      )}
 
       {/* Voice hub entry */}
       <button

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { CallLogEntry, CallStatus, Medicine, Patient } from '../types';
 import { VoiceAgentService } from '../services/voiceAgentService';
 import { formatTime, relativeTime } from '../lib/time';
-import BrowserCall, { type BrowserCallResult } from './BrowserCall';
 import { AlertIcon, CheckIcon, ExternalIcon, GlobeIcon, PhoneIcon, RefreshIcon, XIcon } from './Icons';
 
 interface Props {
@@ -10,7 +9,7 @@ interface Props {
   callHistory: CallLogEntry[];
   onGetCall: (phone: string, medicine: Medicine) => Promise<{ callId: string }>;
   onRefreshCall: (callId: string) => Promise<CallStatus>;
-  onBrowserResult: (medicine: Medicine, result: BrowserCallResult) => void;
+  onOpenAgent: () => void;
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -33,14 +32,13 @@ function pickMedicine(patient: Patient): Medicine | undefined {
   return sorted.find((m) => m.status === 'Pending') ?? sorted[0];
 }
 
-export default function VoiceHub({ patient, callHistory, onGetCall, onRefreshCall, onBrowserResult }: Props) {
+export default function VoiceHub({ patient, callHistory, onGetCall, onRefreshCall, onOpenAgent }: Props) {
   const [phone, setPhone] = useState(patient.phone.replace(/^\+/, ''));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<{ message: string; unverified: boolean } | null>(null);
   const [watching, setWatching] = useState<{ callId: string; medicineName: string } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [refreshing, setRefreshing] = useState<string | null>(null);
-  const [browserCall, setBrowserCall] = useState(false);
   const refreshRef = useRef(onRefreshCall);
   refreshRef.current = onRefreshCall;
 
@@ -161,11 +159,11 @@ export default function VoiceHub({ patient, callHistory, onGetCall, onRefreshCal
         )}
         <button
           type="button"
-          onClick={() => setBrowserCall(true)}
+          onClick={onOpenAgent}
           disabled={!medicine}
           className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-base font-bold text-slate-300 ring-1 ring-white/15 transition hover:bg-white/5 disabled:opacity-40"
         >
-          <GlobeIcon size={18} /> No phone? Try it in your browser
+          <GlobeIcon size={18} /> No phone? Talk to Vaidya in your browser
         </button>
       </form>
 
@@ -182,10 +180,10 @@ export default function VoiceHub({ patient, callHistory, onGetCall, onRefreshCal
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
-                  onClick={() => setBrowserCall(true)}
+                  onClick={onOpenAgent}
                   className="inline-flex items-center gap-1.5 rounded-2xl bg-blue-600 px-4 py-2.5 text-sm font-black text-white hover:bg-blue-700"
                 >
-                  <GlobeIcon size={16} /> Try it in your browser
+                  <GlobeIcon size={16} /> Talk to Vaidya in your browser
                 </button>
                 <a
                   href="https://platform.bolna.ai/verified-phone-numbers"
@@ -228,7 +226,7 @@ export default function VoiceHub({ patient, callHistory, onGetCall, onRefreshCal
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-base font-black text-slate-900">
                     {c.medicineName}
-                    <span className="font-semibold text-slate-400"> · {c.mode === 'browser' ? 'browser' : c.phone}</span>
+                    <span className="font-semibold text-slate-400"> · {c.mode === 'browser' ? 'Vaidya · browser' : c.phone}</span>
                   </p>
                   <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-slate-500">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_STYLE[c.status] ?? 'bg-slate-100 text-slate-600'}`}>
@@ -238,6 +236,16 @@ export default function VoiceHub({ patient, callHistory, onGetCall, onRefreshCal
                     <span>{relativeTime(c.createdAt)}</span>
                   </p>
                   {(c.summary || c.error) && <p className="mt-1 line-clamp-2 text-sm font-medium text-slate-500">{c.summary ?? c.error}</p>}
+                  {c.wellbeing && (c.wellbeing.discomfort !== null || c.wellbeing.sideEffects.length > 0) && (
+                    <p className="mt-1 flex flex-wrap gap-1.5 text-xs font-bold">
+                      {c.wellbeing.discomfort !== null && (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">Discomfort {c.wellbeing.discomfort}/10</span>
+                      )}
+                      {c.wellbeing.sideEffects.map((s) => (
+                        <span key={s} className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-600">{s}</span>
+                      ))}
+                    </p>
+                  )}
                 </div>
                 {c.callId && c.mode === 'phone' && (
                   <button
@@ -284,18 +292,6 @@ export default function VoiceHub({ patient, callHistory, onGetCall, onRefreshCal
         </div>
       )}
 
-      {browserCall && medicine && (
-        <BrowserCall
-          patient={patient}
-          medicine={medicine}
-          onClose={() => setBrowserCall(false)}
-          onResult={(r) => {
-            onBrowserResult(medicine, r);
-            setError(null);
-            setOutcome({ summary: r.summary, confirmed: r.confirmed, status: 'completed', medicineName: medicine.name });
-          }}
-        />
-      )}
     </div>
   );
 }
