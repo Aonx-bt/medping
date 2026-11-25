@@ -28,12 +28,28 @@ interface Line {
   lang?: string | null;
 }
 
+const LANG_KEY = 'medping_agent_language';
 const NO_RESPONSE = '(The patient did not respond.)';
 const UNCLEAR = '(The patient said something, but it could not be heard clearly.)';
 
 export default function VoiceAgent({ patient, initialMedicine, onClose, onResult }: Props) {
   const [medId, setMedId] = useState(initialMedicine.id);
-  const [language, setLanguage] = useState('en-IN');
+  const [language, setLanguageState] = useState(() => {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      return AGENT_LANGUAGES.some((l) => l.code === saved) ? saved! : 'en-IN';
+    } catch {
+      return 'en-IN';
+    }
+  });
+  const setLanguage = (code: string) => {
+    setLanguageState(code);
+    try {
+      localStorage.setItem(LANG_KEY, code);
+    } catch {
+      /* private mode */
+    }
+  };
   const [phase, setPhase] = useState<Phase>('setup');
   const [lines, setLines] = useState<Line[]>([]);
   const [level, setLevel] = useState(0);
@@ -286,10 +302,31 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
         {/* Setup */}
         {phase === 'setup' && (
           <div className="mt-7 flex-1 space-y-5 overflow-y-auto px-6">
-            <Callout icon="💬">
-              Vidya will talk with you about your medicine, just like a phone call. Answer out loud in English, Hindi or another Indian language –
-              she replies in the language you speak.
-            </Callout>
+            <fieldset>
+              <legend className="mb-2 text-[19px] font-semibold text-ink">Choose your language</legend>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Conversation language">
+                {AGENT_LANGUAGES.map((l) => {
+                  const [native, english] = l.label.includes(' · ') ? l.label.split(' · ') : [l.label, ''];
+                  const selected = language === l.code;
+                  return (
+                    <button
+                      key={l.code}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setLanguage(l.code)}
+                      className={`flex min-h-16 flex-col items-start justify-center rounded-md border px-3.5 py-2 text-left transition-colors ${
+                        selected ? 'border-accent bg-n-blue-bg ring-1 ring-accent' : 'border-line bg-white hover:bg-hover'
+                      }`}
+                    >
+                      <span className={`text-[20px] font-semibold leading-7 ${selected ? 'text-n-blue' : 'text-ink'}`}>{native}</span>
+                      {english && <span className="text-[14px] text-ink-2">{english}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[15px] text-ink-2">Vidya will speak this language. If you answer in another one, she switches to it.</p>
+            </fieldset>
             <div>
               <label htmlFor="agent-med" className={labelClass}>
                 Medicine
@@ -298,18 +335,6 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
                 {patient.medicines.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name} {m.dosage} – {formatTime(m.timeSlot)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="agent-lang" className={labelClass}>
-                Vidya starts in
-              </label>
-              <select id="agent-lang" value={language} onChange={(e) => setLanguage(e.target.value)} className={fieldClass}>
-                {AGENT_LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.label}
                   </option>
                 ))}
               </select>
@@ -404,7 +429,7 @@ export default function VoiceAgent({ patient, initialMedicine, onClose, onResult
 
           {phase === 'setup' && (
             <Button size="lg" className="w-full" onClick={() => void start()}>
-              <PhoneIcon size={20} /> Start conversation
+              <PhoneIcon size={20} /> Start in {AGENT_LANGUAGES.find((l) => l.code === language)?.label.split(' · ')[0] ?? 'English'}
             </Button>
           )}
           {inCall && (
