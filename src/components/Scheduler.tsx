@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Medicine, ParsedMedicine, Timing } from '../types';
-import { GeminiService, type InlineImage } from '../services/geminiService';
-import { fileToInlineImage, toDataUrl } from '../lib/image';
+import { scanPrescription } from '../services/prescriptionService';
+import { fileToInlineImage, toDataUrl, type InlineImage } from '../lib/image';
 import { DEFAULT_TIMES, TIMING_EMOJI, timingFromTime } from '../lib/time';
 import PrescriptionEditor from './PrescriptionEditor';
 import { CameraIcon, CheckIcon, ChevronLeftIcon, EditIcon, PlusIcon, SparklesIcon, TrashIcon } from './Icons';
@@ -50,7 +50,7 @@ export default function Scheduler({ editing, onSave, onQuickAdd, onDelete, onDon
             </span>
             <span className="mt-4 block text-2xl font-black">Scan Prescription Full</span>
             <span className="mt-1 block text-base font-medium text-blue-100">
-              Take a photo – AI reads every medicine, dose and timing for you.
+              Take a photo – Sarvam Vision reads every medicine, dose and timing for you.
             </span>
           </button>
           <button
@@ -89,7 +89,7 @@ function ScanPanel({ onQuickAdd, onDone }: { onQuickAdd: (d: MedicineDraft) => v
     setResults(null);
     setAdded(new Set());
     try {
-      const meds = await GeminiService.parsePrescription(img);
+      const meds = await scanPrescription(img);
       setResults(meds);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not read the prescription.');
@@ -163,7 +163,7 @@ function ScanPanel({ onQuickAdd, onDone }: { onQuickAdd: (d: MedicineDraft) => v
               disabled={busy}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-indigo-50 px-4 py-3 text-base font-black text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
             >
-              <SparklesIcon size={18} /> Enhance with AI
+              <SparklesIcon size={18} /> Enhance photo
             </button>
             <button
               onClick={() => fileRef.current?.click()}
@@ -194,7 +194,7 @@ function ScanPanel({ onQuickAdd, onDone }: { onQuickAdd: (d: MedicineDraft) => v
           </h2>
           {results.length === 0 && (
             <p className="px-1 text-base font-medium text-slate-500">
-              Try a clearer photo, use “Enhance with AI”, or add the medicine manually.
+              Try a clearer photo, use “Enhance photo”, or add the medicine manually.
             </p>
           )}
           {results.map((m, i) => {

@@ -20,8 +20,8 @@ All data lives in your own browser (`localStorage`), so every visitor gets their
 
 - **Profiles** – manage several patients from one caregiver account.
 - **Dashboard** – today's doses with Taken / Remaining counts and a live *Calling…* indicator.
-- **AI Prescription Scanner** – Gemini (`gemini-3-flash-preview`) turns a prescription photo into structured medicines with a strict JSON schema; one tap adds each to the schedule.
-- **AI Photo Enhancer** – Gemini image editing (`gemini-2.5-flash-image`) sharpens, brightens or boosts contrast on blurry prescriptions before scanning.
+- **AI Prescription Scanner** – Sarvam Vision (Doc AI extract) turns a prescription photo into structured medicines using a JSON schema. A dose taken at several times of day (e.g. `1-0-1`) becomes one entry per time, and one tap adds each to the schedule.
+- **Photo Enhancer** – sharpens, brightens or boosts contrast on a blurry or dim prescription photo on the device, with no upload, before scanning it again.
 - **Voice Hub** – trigger a real Bolna reminder call, watch the outcome arrive, and browse the call log.
 - **Vaidya, the multilingual voice agent** – a full spoken conversation in the browser on Sarvam AI's stack (details below). It confirms the dose, asks about side effects and a 1–10 discomfort score, and logs a structured report for the caregiver.
 - **Compliance stats** – 7-day adherence chart (Recharts) and a dose history log.
@@ -74,19 +74,18 @@ src/                         React 19 + TypeScript + Tailwind v4 (Vite)
   types.ts                   Patient, Medicine, CallLogEntry, …
   components/                ProfilePicker, Dashboard, Scheduler, PrescriptionEditor,
                              ComplianceView, VoiceHub, VoiceAgent (Vaidya)
-  services/                  voiceAgentService.ts, geminiService.ts (browser clients)
+  services/                  voiceAgentService.ts, vaidyaAgentService.ts, prescriptionService.ts (browser clients)
 api/                         Vercel serverless functions – the only place API keys are used
   bolna/call.ts              POST  → api.bolna.ai/call
   bolna/status.ts            GET   → Bolna call / execution status
-  gemini/parse.ts            POST  prescription photo → medicines (JSON schema)
-  gemini/edit.ts             POST  image enhancement
-  gemini/tts.ts              POST  text → 24 kHz PCM speech
+  sarvam/scan.ts             POST  start a Sarvam Vision extract job for a prescription photo
+  sarvam/scan-status.ts      GET   poll the job → medicines
   agent/turn.ts              POST  one Vaidya turn: Sarvam STT → chat → TTS
   agent/outcome.ts           POST  conversation → structured outcome (JSON schema)
-server/                      shared server code (Bolna, Gemini and Sarvam clients, Vaidya prompt, HTTP helpers)
+server/                      shared server code (Bolna and Sarvam clients, Vaidya prompt, HTTP helpers)
 ```
 
-The browser never sees an API key: every Bolna and Gemini request goes through `/api/*`.
+The browser never sees an API key: every Bolna and Sarvam request goes through `/api/*`.
 
 ## Run locally
 
@@ -98,10 +97,9 @@ npm run dev              # http://localhost:5173 – serves the /api routes too
 
 | Variable | Used for |
 |---|---|
-| `GEMINI_API_KEY` | Prescription scanning, photo enhancement, TTS ([Google AI Studio](https://aistudio.google.com/apikey)) |
 | `BOLNA_API_KEY` | Placing reminder calls ([Bolna dashboard](https://platform.bolna.ai)) |
 | `BOLNA_AGENT_ID` | The Bolna agent that conducts the reminder call |
-| `SARVAM_API_KEY` | The in-browser Vaidya voice agent ([Sarvam dashboard](https://dashboard.sarvam.ai)) |
+| `SARVAM_API_KEY` | The Vaidya voice agent and prescription scanning ([Sarvam dashboard](https://dashboard.sarvam.ai)) |
 | `SARVAM_TTS_SPEAKER` | *Optional.* Bulbul v3 voice for Vaidya (default `shubh`) |
 
 `.env` is git-ignored – never commit real keys.
@@ -120,4 +118,4 @@ For the automatic confirmation to work, have the agent's **summary** state clear
 
 ## A note on the public demo
 
-The `/api` routes are open so evaluators can use the app without signing in. Bolna's trial restriction limits who can be called, but anyone with the link can use your Gemini and Sarvam credits. Set usage caps in Google AI Studio and the Sarvam dashboard, and add authentication or rate-limiting before using MedPing with real patients.
+The `/api` routes are open so evaluators can use the app without signing in. Bolna's trial restriction limits who can be called, but anyone with the link can use your Sarvam credits. Set a usage cap in the Sarvam dashboard, and add authentication or rate-limiting before using MedPing with real patients.
