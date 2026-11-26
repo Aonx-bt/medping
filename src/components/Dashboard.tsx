@@ -67,8 +67,8 @@ export default function Dashboard({ patient, callCount, onEdit, onAddMed, onOpen
 
       {/* Nurse Vidya */}
       {meds.length > 0 && (
-        <div className="relative mt-7 overflow-visible rounded-md bg-n-green-bg">
-          <Callout icon="👩‍⚕️" color="green" onClick={onOpenAgent} className="rounded-b-none pr-14">
+        <div className="relative mt-7">
+          <Callout icon="👩‍⚕️" color="green" onClick={onOpenAgent} className="pr-14">
             <span className="block text-[19px] font-semibold">Talk to Nurse Vidya</span>
             <span className="block text-ink-2">She checks in about today's medicine in English, हिन्दी and more.</span>
             <span className="mt-2 inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] bg-white/80 px-2 py-0.5 text-[14px] font-medium text-n-green">
@@ -76,23 +76,29 @@ export default function Dashboard({ patient, callCount, onEdit, onAddMed, onOpen
             </span>
           </Callout>
           <InfoNudge />
-          <button
-            onClick={() => setVideoOpen(true)}
-            className="flex w-full items-center gap-3 rounded-b-md border-t border-n-green/15 p-3 pl-4 text-left transition hover:brightness-[0.97]"
-          >
-            <span className="relative h-12 w-20 shrink-0 overflow-hidden rounded-[4px] bg-ink/10">
-              <img src="/demo/vidya-call-poster.jpg" alt="" className="h-full w-full object-cover" loading="lazy" />
-              <span className="absolute inset-0 flex items-center justify-center bg-ink/25">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 pl-0.5 text-[11px] text-ink">▶</span>
-              </span>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[16px] font-semibold text-ink">Watch Vidya call a patient's phone</span>
-              <span className="block text-[14px] text-ink-2">1:27 demo · phone calls run on the Bolna AI platform</span>
-            </span>
-          </button>
         </div>
       )}
+
+      {/* Demo video */}
+      <button
+        onClick={() => setVideoOpen(true)}
+        className="group mt-4 block w-full overflow-hidden rounded-md border border-line text-left transition-colors hover:bg-hover"
+        aria-label="Watch the demo: Nurse Vidya calls a patient's phone"
+      >
+        <span className="relative block aspect-video w-full bg-wash">
+          <img src="/demo/vidya-call-poster.jpg" alt="" className="h-full w-full object-cover" loading="lazy" />
+          <span className="absolute inset-0 flex items-center justify-center bg-ink/20 transition group-hover:bg-ink/30">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/95 pl-1 text-[24px] text-ink shadow-lg transition group-hover:scale-105">
+              ▶
+            </span>
+          </span>
+          <span className="absolute bottom-2 right-2 rounded-[4px] bg-ink/75 px-1.5 py-0.5 text-[13px] font-medium text-white">1:27</span>
+        </span>
+        <span className="block px-3 py-2.5">
+          <span className="block text-[17px] font-semibold text-ink">Watch Vidya call a patient's phone</span>
+          <span className="block text-[15px] text-ink-2">Real call demo · phone calls run on the Bolna AI platform</span>
+        </span>
+      </button>
 
       {/* Schedule */}
       <SectionTitle
